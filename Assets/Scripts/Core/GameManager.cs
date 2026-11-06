@@ -1,0 +1,341 @@
+using System;
+using UnityEngine;
+
+namespace LuckyNumber
+{
+    public enum GameState
+    {
+        Counting,       // le personnage compte (en pause si un écran spécial est ouvert)
+        Interrupted,    // le Croupier a lancé un mini-jeu
+        AwaitingFinal,  // compteur à 776 : pile ou face ou piège
+        Won
+    }
+
+    /// <summary>Écrans spéciaux : tant que l'un d'eux est ouvert, le temps est en pause.</summary>
+    public enum GameScreen { None, Shop, Scratch }
+
+    public enum CoinSide { Pile, Face }
+
+    /// <summary>
+    /// Cœur du jeu : compteur (qui sert aussi d'argent), comptage automatique,
+    /// achats, tickets, pile ou face. Les autres scripts passent par lui.
+    /// </summary>
+    public class GameManager : MonoBehaviour
+    {
+        public static GameManager Instance { get; private set; }
+
+        [SerializeField] GameConfig config;
+        [SerializeField] InterruptionSystem interruptions;
+
+        public GameConfig Config => config;
+        public InterruptionSystem Interruptions => interruptions;
+        public UpgradeSystem Upgrades { get; private set; }
+        public LotterySystem Lottery { get; private set; }
+
+        public int Counter { get; private set; }
+        public int HighestReached { get; private set; }
+        public GameState State { get; private set; }
+        public bool LuckyDay { get; private set; }
+
+        public GameScreen CurrentScreen { get; private set; }
+        public bool IsPaused => CurrentScreen != GameScreen.None;
+        /// <summary>Les écrans spéciaux ne s'ouvrent ni pendant un mini-jeu ni après la victoire.</summary>
+        public bool CanOpenScreen => State == GameState.Counting || State == GameState.AwaitingFinal;
+        public int StepSize => Mathf.Max(1, Mathf.RoundToInt(Upgrades.Value(UpgradeType.Step)));
+        public float CountInterval => Mathf.Max(0.05f, Upgrades.Value(UpgradeType.Speed));
+        /// <summary>Avancement vers le prochain comptage (0 à 1), pour une barre ou une animation.</summary>
+        public float CountProgress => State == GameState.Counting && !IsPaused ? Mathf.Clamp01(countTimer / CountInterval) : 0f;
+        public int TicketPrice => Lottery.GetPrice(Mathf.RoundToInt(Upgrades.Value(UpgradeType.SmartScratch)));
+
+        public event Action<int, int> CounterChanged;          // ancienne valeur, nouvelle valeur
+        public event Action<GameState> StateChanged;
+        public event Action<GameScreen> ScreenChanged;
+        public event Action<CroupierEvent> CroupierEventRaised;
+        public event Action<int> TicketGained;                 // nombre premier atteint
+        public event Action<bool> TicketScratched;             // gagnant ?
+        public event Action<UpgradeType, int> UpgradeBought;   // type, nouveau niveau
+        public event Action<int> LuckySevenBonus;              // points gagnés
+        public event Action<CoinSide, bool> CoinFlipped;       // côté tombé, gagné ?
+        public event Action LuckyDayStarted;
+        public event Action GameWon;
+
+        static readonly (int value, CroupierEvent evt)[] Milestones =
+        {
+            (100, CroupierEvent.Milestone100),
+            (300, CroupierEvent.Milestone300),
+            (500, CroupierEvent.Milestone500),
+            (700, CroupierEvent.Milestone700),
+        };
+
+        float countTimer;
+        int nextMilestone;
+
+        void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Debug.LogError("[GameManager] Il y a deux GameManager dans la scène.", this);
+                return;
+            }
+            Instance = this;
+
+            if (config == null)
+            {
+                Debug.LogError("[GameManager] Aucun GameConfig assigné. Utilise le menu Lucky Number > Configurer la scène.", this);
+                enabled = false;
+                return;
+            }
+            if (interruptions == null) interruptions = GetComponentInChildren<InterruptionSystem>();
+            InitSystems();
+        }
+
+        void Start() => StartNewGame();
+
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
+        void InitSystems()
+        {
+            Upgrades = new UpgradeSystem(config.upgrades);
+            Lottery = new LotterySystem(config);
+        }
+
+        /// <summary>Remet tout à zéro sans recharger la scène.</summary>
+        public void StartNewGame()
+        {
+            if (interruptions != null) interruptions.Cancel();
+            InitSystems();
+            countTimer = 0f;
+            SetScreen(GameScreen.None);
+            nextMilestone = 0;
+            LuckyDay = false;
+            HighestReached = 0;
+            SetCounter(0);
+            SetState(GameState.Counting);
+            RaiseCroupier(CroupierEvent.GameStart);
+        }
+
+        void Update()
+        {
+            if (State != GameState.Counting || IsPaused) return;
+
+            countTimer += Time.deltaTime;
+            if (countTimer >= CountInterval)
+            {
+                countTimer -= CountInterval;
+                CountOnce();
+            }
+        }
+
+        void CountOnce()
+        {
+            int threshold = config.finalThreshold;
+            SetCounter(Mathf.Min(Counter + StepSize, threshold));
+
+            // Ticket : uniquement sur le nombre où le compteur s'arrête.
+            if (Lottery.TryGrantTicket(Counter))
+                TicketGained?.Invoke(Counter);
+
+            // Sept porte-bonheur
+            if (Counter % 7 == 0)
+            {
+                int bonus = Mathf.RoundToInt(Upgrades.Value(UpgradeType.LuckySeven));
+                if (bonus > 0)
+                {
+                    int before = Counter;
+                    SetCounter(Mathf.Min(Counter + bonus, threshold));
+                    LuckySevenBonus?.Invoke(Counter - before);
+                }
+            }
+
+            CheckMilestones();
+
+            if (Counter >= threshold)
+            {
+                countTimer = 0f;
+                SetState(GameState.AwaitingFinal);
+                RaiseCroupier(CroupierEvent.CoinFlipStart);
+                return;
+            }
+
+            float chance = LuckyDay ? 0f : Upgrades.Value(UpgradeType.Focus);
+            if (interruptions != null && UnityEngine.Random.value < chance)
+                interruptions.Trigger();
+        }
+
+        void CheckMilestones()
+        {
+            while (nextMilestone < Milestones.Length && HighestReached >= Milestones[nextMilestone].value)
+            {
+                RaiseCroupier(Milestones[nextMilestone].evt);
+                nextMilestone++;
+            }
+        }
+
+        // ---------- Argent ----------
+
+        /// <summary>Retire des points si le joueur en a assez.</summary>
+        public bool TrySpend(int amount)
+        {
+            if (amount <= 0 || Counter < amount) return false;
+            SetCounter(Counter - amount);
+
+            // Dépenser à 776 relance le comptage.
+            if (State == GameState.AwaitingFinal && Counter < config.finalThreshold)
+                SetState(GameState.Counting);
+            return true;
+        }
+
+        /// <summary>Retire un pourcentage du compteur et renvoie le nombre de points perdus.</summary>
+        public int ApplyLoss(float percent)
+        {
+            int loss = Mathf.RoundToInt(Counter * Mathf.Clamp01(percent));
+            SetCounter(Counter - loss);
+            return loss;
+        }
+
+        // ---------- Écrans spéciaux (temps en pause) ----------
+
+        public bool OpenScreen(GameScreen screen)
+        {
+            if (screen == GameScreen.None) { CloseScreen(); return true; }
+            if (!CanOpenScreen) return false;
+            SetScreen(screen);
+            return true;
+        }
+
+        public void CloseScreen() => SetScreen(GameScreen.None);
+
+        void SetScreen(GameScreen screen)
+        {
+            if (CurrentScreen == screen) return;
+            CurrentScreen = screen;
+            ScreenChanged?.Invoke(screen);
+        }
+
+        // ---------- Améliorations (écran Shop) ----------
+
+        public bool CanAfford(int price) => price > 0 && Counter >= price;
+
+        public bool TryBuyUpgrade(UpgradeType type)
+        {
+            if (CurrentScreen != GameScreen.Shop || Upgrades.IsMaxed(type)) return false;
+            if (!TrySpend(Upgrades.NextPrice(type))) return false;
+
+            Upgrades.LevelUp(type);
+            UpgradeBought?.Invoke(type, Upgrades.Level(type));
+
+            if (!LuckyDay && Upgrades.AllMaxed)
+            {
+                LuckyDay = true;
+                LuckyDayStarted?.Invoke();
+                RaiseCroupier(CroupierEvent.LuckyDay);
+            }
+            return true;
+        }
+
+        // ---------- Tickets (écran Scratch) ----------
+
+        public bool TryScratchTicket()
+        {
+            if (CurrentScreen != GameScreen.Scratch || Lottery.Tickets <= 0) return false;
+            if (!TrySpend(TicketPrice)) return false;
+
+            bool won = Lottery.Scratch();
+            TicketScratched?.Invoke(won);
+
+            if (won)
+            {
+                // Jackpot : direction 776, le pile ou face décide quand même.
+                RaiseCroupier(CroupierEvent.TicketWon);
+                SetCounter(config.finalThreshold);
+                CheckMilestones();
+                CloseScreen();
+                countTimer = 0f;
+                SetState(GameState.AwaitingFinal);
+            }
+            else
+            {
+                RaiseCroupier(CroupierEvent.TicketLost);
+            }
+            return true;
+        }
+
+        // ---------- Fin de partie ----------
+
+        public bool CanBuyTrap => State == GameState.AwaitingFinal && Counter >= config.trapPrice;
+
+        /// <summary>Le piège à 776 : on perd tout, on ne gagne rien.</summary>
+        public bool TryBuyTrap()
+        {
+            if (!CanBuyTrap) return false;
+            SetCounter(Counter - config.trapPrice);
+            RaiseCroupier(CroupierEvent.TrapBought);
+            SetState(GameState.Counting);
+            return true;
+        }
+
+        public void FlipCoin(CoinSide choice)
+        {
+            if (State != GameState.AwaitingFinal) return;
+
+            // Toujours un vrai 50/50, même pendant le Jour de chance.
+            CoinSide result = UnityEngine.Random.value < 0.5f ? CoinSide.Pile : CoinSide.Face;
+            bool won = result == choice;
+            CoinFlipped?.Invoke(result, won);
+
+            if (won)
+            {
+                SetCounter(config.target);
+                RaiseCroupier(CroupierEvent.CoinFlipWon);
+                Win();
+            }
+            else
+            {
+                ApplyLoss(config.coinFlipLossPercent);
+                RaiseCroupier(CroupierEvent.CoinFlipLost);
+                SetState(GameState.Counting);
+            }
+        }
+
+        void Win()
+        {
+            if (interruptions != null) interruptions.Cancel();
+            SetScreen(GameScreen.None);
+            SetState(GameState.Won);
+            GameWon?.Invoke();
+        }
+
+        // ---------- Appelés par InterruptionSystem ----------
+
+        internal void EnterInterruption() => SetState(GameState.Interrupted);
+
+        internal void ExitInterruption()
+        {
+            if (State != GameState.Interrupted) return;
+            countTimer = 0f;
+            SetState(GameState.Counting);
+        }
+
+        // ---------- Utilitaires ----------
+
+        public void RaiseCroupier(CroupierEvent evt) => CroupierEventRaised?.Invoke(evt);
+
+        void SetCounter(int value)
+        {
+            int old = Counter;
+            Counter = Mathf.Max(0, value);
+            if (Counter > HighestReached) HighestReached = Counter;
+            if (old != Counter) CounterChanged?.Invoke(old, Counter);
+        }
+
+        void SetState(GameState state)
+        {
+            if (State == state) return;
+            State = state;
+            StateChanged?.Invoke(state);
+        }
+    }
+}

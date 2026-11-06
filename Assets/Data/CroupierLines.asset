@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82e598b67ef9b2a42bc0200d75ecafc1, type: 3}
+  m_Name: CroupierLines
+  m_EditorClassIdentifier: Assembly-CSharp::LuckyNumber.CroupierLines
+  entries:
+  - trigger: 0
+    lines:
+    - 777 ? Personne n'y arrive jamais.
+  - trigger: 1
+    lines:
+    - Tiens, tu tiens encore debout ?
+  - trigger: 2
+    lines:
+    - "Hmm. Pas mal, pour un d\xE9butant."
+  - trigger: 3
+    lines:
+    - "Tu commences \xE0 m'agacer."
+  - trigger: 4
+    lines:
+    - "On se calme, on se calme\u2026"
+  - trigger: 5
+    lines:
+    - Une petite partie ? Tu n'as pas le choix.
+    - Pause ! On joue.
+  - trigger: 6
+    lines:
+    - Coup de chance.
+  - trigger: 7
+    lines:
+    - Merci pour les points !
+  - trigger: 8
+    lines:
+    - On peut toujours s'arranger.
+  - trigger: 9
+    lines:
+    - Encore un ?
+  - trigger: 10
+    lines:
+    - QUOI ?! Rends-moi ce ticket !
+  - trigger: 11
+    lines:
+    - Aujourd'hui c'est ton jour. Je ne joue plus.
+  - trigger: 12
+    lines:
+    - "Tu viens vraiment de faire \xE7a ?"
+  - trigger: 13
+    lines:
+    - Pile ou face. Tout se joue maintenant.
+  - trigger: 14
+    lines:
+    - "Non\u2026 non, non, non !"
+  - trigger: 15
+    lines:
+    - "La moiti\xE9 pour moi. Recommence."

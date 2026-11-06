@@ -1,0 +1,124 @@
+using System;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace LuckyNumber.EditorTools
+{
+    /// <summary>
+    /// Menu « Lucky Number » : crée les données (valeurs de la fiche de game design)
+    /// et l'objet « Game » prêt à jouer dans la scène ouverte.
+    /// </summary>
+    public static class LuckyNumberSetup
+    {
+        const string DataFolder = "Assets/Data";
+        const string ConfigPath = DataFolder + "/GameConfig.asset";
+        const string LinesPath = DataFolder + "/CroupierLines.asset";
+
+        [MenuItem("Lucky Number/Configurer la scène")]
+        static void SetupScene()
+        {
+            var config = LoadOrCreate<GameConfig>(ConfigPath, c => c.ApplyDesignDefaults());
+            var lines = LoadOrCreate<CroupierLines>(LinesPath, l => l.ApplyDefaults());
+
+            var existing = UnityEngine.Object.FindAnyObjectByType<GameManager>();
+            if (existing != null)
+            {
+                int added = EnsureMiniGames(existing.gameObject);
+                Selection.activeGameObject = existing.gameObject;
+                if (added > 0) EditorSceneManager.MarkSceneDirty(existing.gameObject.scene);
+                Debug.Log(added > 0
+                    ? $"[Lucky Number] {added} mini-jeu(x) ajouté(s) sous MiniGames."
+                    : "[Lucky Number] La scène est déjà configurée.", existing);
+                return;
+            }
+
+            var root = new GameObject("Game");
+            Undo.RegisterCreatedObjectUndo(root, "Configurer Lucky Number");
+
+            var game = root.AddComponent<GameManager>();
+            var interruptions = root.AddComponent<InterruptionSystem>();
+            var dialogue = root.AddComponent<CroupierDialogue>();
+            root.AddComponent<DebugGameUI>();
+
+            EnsureMiniGames(root);
+
+            var gameSo = new SerializedObject(game);
+            gameSo.FindProperty("config").objectReferenceValue = config;
+            gameSo.FindProperty("interruptions").objectReferenceValue = interruptions;
+            gameSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var dialogueSo = new SerializedObject(dialogue);
+            dialogueSo.FindProperty("lines").objectReferenceValue = lines;
+            dialogueSo.ApplyModifiedPropertiesWithoutUndo();
+
+            EditorSceneManager.MarkSceneDirty(root.scene);
+            Selection.activeGameObject = root;
+            Debug.Log("[Lucky Number] Scène configurée. Lance le Play mode pour tester.", root);
+        }
+
+        [MenuItem("Lucky Number/Remettre les valeurs de la fiche de game design")]
+        static void ResetConfig()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<GameConfig>(ConfigPath);
+            if (config == null)
+            {
+                Debug.LogWarning($"[Lucky Number] {ConfigPath} introuvable. Utilise d'abord « Configurer la scène ».");
+                return;
+            }
+            if (!EditorUtility.DisplayDialog("Lucky Number",
+                    "Écraser toutes les valeurs de GameConfig avec celles de la fiche de game design ?", "Écraser", "Annuler"))
+                return;
+
+            Undo.RecordObject(config, "Valeurs de la fiche de game design");
+            config.ApplyDesignDefaults();
+            EditorUtility.SetDirty(config);
+            AssetDatabase.SaveAssets();
+        }
+
+        static readonly Type[] MiniGameTypes =
+        {
+            typeof(BlackjackMiniGame),
+            typeof(DiceMiniGame),
+            typeof(ShellGameMiniGame),
+            typeof(SlotMachineMiniGame),
+        };
+
+        /// <summary>Crée l'objet MiniGames si besoin et y ajoute les mini-jeux manquants.</summary>
+        static int EnsureMiniGames(GameObject root)
+        {
+            var container = root.transform.Find("MiniGames");
+            if (container == null)
+            {
+                var go = new GameObject("MiniGames");
+                Undo.RegisterCreatedObjectUndo(go, "Ajouter MiniGames");
+                go.transform.SetParent(root.transform, false);
+                container = go.transform;
+            }
+
+            int added = 0;
+            foreach (var type in MiniGameTypes)
+            {
+                if (root.GetComponentInChildren(type, true) != null) continue;
+                Undo.AddComponent(container.gameObject, type);
+                added++;
+            }
+            return added;
+        }
+
+        static T LoadOrCreate<T>(string path, Action<T> init) where T : ScriptableObject
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null) return asset;
+
+            if (!AssetDatabase.IsValidFolder(DataFolder))
+                AssetDatabase.CreateFolder("Assets", "Data");
+
+            asset = ScriptableObject.CreateInstance<T>();
+            init(asset);
+            AssetDatabase.CreateAsset(asset, path);
+            AssetDatabase.SaveAssets();
+            return asset;
+        }
+    }
+}
