@@ -350,6 +350,9 @@ GameObject:
   m_Component:
   - component: {fileID: 1012734208}
   - component: {fileID: 1012734209}
+  - component: {fileID: 1012734212}
+  - component: {fileID: 1012734211}
+  - component: {fileID: 1012734210}
   m_Layer: 0
   m_Name: MiniGames
   m_TagString: Untagged
@@ -384,6 +387,54 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4ef86dbf2d58a3e4fb16ffecdac7b348, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LuckyNumber.DiceMiniGame
+--- !u!114 &1012734210
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1012734207}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3af3ff39668707649b0ec5a1f0705702, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LuckyNumber.SlotMachineMiniGame
+  symbols:
+  - 7
+  - Cherry
+  - Bell
+  - BAR
+  - Lemon
+  symbolsPerSecond: 6
+  sevensToWin: 2
+--- !u!114 &1012734211
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1012734207}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a609234dd97a44a83c199baa068b11, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LuckyNumber.ShellGameMiniGame
+  showDuration: 1.5
+  swapCount: 8
+  swapDuration: 0.35
+--- !u!114 &1012734212
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1012734207}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11fe1780e29e1e34e88695d1b097ad05, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LuckyNumber.BlackjackMiniGame
+  croupierStandsOn: 17
 --- !u!1 &1434341343
 GameObject:
   m_ObjectHideFlags: 0

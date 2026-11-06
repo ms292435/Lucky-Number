@@ -15,50 +15,50 @@ MonoBehaviour:
   entries:
   - trigger: 0
     lines:
-    - 777 ? Personne n'y arrive jamais.
+    - 777? Nobody ever makes it.
   - trigger: 1
     lines:
-    - Tiens, tu tiens encore debout ?
+    - Oh, still standing?
   - trigger: 2
     lines:
-    - "Hmm. Pas mal, pour un d\xE9butant."
+    - Hmm. Not bad, for a beginner.
   - trigger: 3
     lines:
-    - "Tu commences \xE0 m'agacer."
+    - You're starting to annoy me.
   - trigger: 4
     lines:
-    - "On se calme, on se calme\u2026"
+    - "Easy now, easy\u2026"
   - trigger: 5
     lines:
-    - Une petite partie ? Tu n'as pas le choix.
-    - Pause ! On joue.
+    - Fancy a little game? You don't get a choice.
+    - Hold it! Let's play.
   - trigger: 6
     lines:
-    - Coup de chance.
+    - Beginner's luck.
   - trigger: 7
     lines:
-    - Merci pour les points !
+    - Thanks for the points!
   - trigger: 8
     lines:
-    - On peut toujours s'arranger.
+    - We can always come to an arrangement.
   - trigger: 9
     lines:
-    - Encore un ?
+    - Another one?
   - trigger: 10
     lines:
-    - QUOI ?! Rends-moi ce ticket !
+    - "Jackpot\u2026 Straight to 776. But I'm the one flipping the coin."
   - trigger: 11
     lines:
-    - Aujourd'hui c'est ton jour. Je ne joue plus.
+    - "Today's your day. I'll stop interrupting\u2026 but we still flip the coin."
   - trigger: 12
     lines:
-    - "Tu viens vraiment de faire \xE7a ?"
+    - Did you seriously just do that?
   - trigger: 13
     lines:
-    - Pile ou face. Tout se joue maintenant.
+    - Heads or tails. Everything comes down to this.
   - trigger: 14
     lines:
-    - "Non\u2026 non, non, non !"
+    - "No\u2026 no, no, no!"
   - trigger: 15
     lines:
-    - "La moiti\xE9 pour moi. Recommence."
+    - Half of it goes to me. Start again.

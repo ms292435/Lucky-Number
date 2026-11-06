@@ -19,15 +19,13 @@ MonoBehaviour:
   ticketPriceIncrement: 1
   ticketMinPrice: 7
   ticketWinChance: 0.01
-  purchasePause: 0.5
-  scratchPause: 2
   trapName: ???
-  trapDescription: Change tout.
+  trapDescription: Changes everything.
   trapPrice: 776
   upgrades:
   - type: 0
-    displayName: Pas
-    description: "Compte plus de nombres \xE0 la fois."
+    displayName: Bigger Steps
+    description: Count more numbers at once.
     values:
     - 1
     - 2
@@ -36,8 +34,8 @@ MonoBehaviour:
     - 5
     prices: 1b0000004d000000b100000015010000
   - type: 1
-    displayName: Vitesse
-    description: Compte plus vite.
+    displayName: Speed
+    description: Count faster.
     values:
     - 1
     - 0.8
@@ -46,8 +44,8 @@ MonoBehaviour:
     - 0.4
     prices: 11000000390000007f000000e3000000
   - type: 2
-    displayName: Concentration
-    description: Le Croupier t'interrompt moins souvent.
+    displayName: Focus
+    description: The Croupier interrupts you less often.
     values:
     - 0.04
     - 0.035
@@ -57,8 +55,8 @@ MonoBehaviour:
     - 0.015
     prices: 1b0000002f0000005700000093000000d9000000
   - type: 3
-    displayName: Mauvais perdant
-    description: Perds moins de points quand tu rates un mini-jeu.
+    displayName: Sore Loser
+    description: Lose fewer points when you lose a mini-game.
     values:
     - 0.2
     - 0.18
@@ -68,8 +66,8 @@ MonoBehaviour:
     - 0.1
     prices: 1100000025000000430000006b000000a7000000
   - type: 4
-    displayName: Grattage malin
-    description: "Les tickets co\xFBtent moins cher \xE0 gratter."
+    displayName: Smart Scratcher
+    description: Scratching tickets costs less.
     values:
     - 0
     - 3
@@ -77,8 +75,8 @@ MonoBehaviour:
     - 9
     prices: 250000004d00000089000000
   - type: 5
-    displayName: Pot-de-vin
-    description: "Paie le Croupier pour \xE9viter un mini-jeu."
+    displayName: Bribe
+    description: Pay the Croupier to skip a mini-game.
     values:
     - 0
     - 77
@@ -86,8 +84,8 @@ MonoBehaviour:
     - 37
     prices: 2f000000610000009d000000
   - type: 6
-    displayName: Sept porte-bonheur
-    description: Bonus de points sur chaque multiple de 7.
+    displayName: Lucky Sevens
+    description: Bonus points on every multiple of 7.
     values:
     - 0
     - 1
