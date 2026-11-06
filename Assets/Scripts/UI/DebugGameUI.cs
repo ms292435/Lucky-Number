@@ -53,12 +53,9 @@ namespace LuckyNumber
             float width = Screen.width / scale;
 
             DrawStatus();
-            switch (game.CurrentScreen)
-            {
-                case GameScreen.Shop: DrawShop(width); break;
-                case GameScreen.Scratch: DrawScratch(width); break;
-                default: DrawOverlay(width); break;
-            }
+            DrawShop(width);
+            if (game.CurrentScreen == GameScreen.Scratch) DrawScratch(width);
+            else DrawOverlay(width);
         }
 
         void DrawStatus()
@@ -84,10 +81,7 @@ namespace LuckyNumber
             GUILayout.Space(16);
             GUILayout.Label($"Lottery tickets: {game.Lottery.Tickets}");
             GUI.enabled = game.CanOpenScreen && !game.IsPaused;
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Upgrades", GUILayout.Height(48))) game.OpenScreen(GameScreen.Shop);
-            if (GUILayout.Button("Tickets", GUILayout.Height(48))) game.OpenScreen(GameScreen.Scratch);
-            GUILayout.EndHorizontal();
+            if (GUILayout.Button("Scratch tickets (pauses time)", GUILayout.Height(48))) game.OpenScreen(GameScreen.Scratch);
             GUI.enabled = true;
 
             GUILayout.Space(16);
@@ -113,20 +107,21 @@ namespace LuckyNumber
                 GUILayout.BeginHorizontal(GUI.skin.box);
                 GUILayout.Label($"<b>{def.displayName}</b>  lv. {level}/{def.MaxLevel}\n{effect}", RichLabel(), GUILayout.Width(300));
                 int price = game.Upgrades.NextPrice(def.type);
-                GUI.enabled = !maxed && game.CanAfford(price);
+                GUI.enabled = game.CanBuyUpgrade(def.type);
                 if (GUILayout.Button(maxed ? "MAX" : $"{price}", GUILayout.Height(48)))
                     game.TryBuyUpgrade(def.type);
                 GUI.enabled = true;
                 GUILayout.EndHorizontal();
             }
-            if (GUILayout.Button("Close (time resumes)", GUILayout.Height(48))) game.CloseScreen();
             GUILayout.EndArea();
         }
 
         void DrawScratch(float width)
         {
-            GUILayout.BeginArea(new Rect(width - 480, 20, 460, 680));
-            GUILayout.Label("Lottery tickets", titleStyle);
+            var rect = new Rect(width / 2f - 300, 180, 600, 360);
+            GUI.Box(rect, GUIContent.none);
+            GUILayout.BeginArea(new Rect(rect.x + 20, rect.y + 20, rect.width - 40, rect.height - 40));
+            GUILayout.Label("Lottery tickets — time paused", panelTitleStyle);
             int price = game.TicketPrice;
             GUILayout.Label($"Tickets: {game.Lottery.Tickets}");
             GUILayout.Label($"Scratch cost: {price} pts   ·   Chance: {game.Config.ticketWinChance * 100f:0.#}%");

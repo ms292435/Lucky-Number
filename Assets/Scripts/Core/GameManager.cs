@@ -11,8 +11,9 @@ namespace LuckyNumber
         Won
     }
 
-    /// <summary>Écrans spéciaux : tant que l'un d'eux est ouvert, le temps est en pause.</summary>
-    public enum GameScreen { None, Shop, Scratch }
+    /// <summary>Écrans spéciaux : tant que l'un d'eux est ouvert, le temps est en pause.
+    /// Les améliorations n'en font pas partie : elles restent au premier plan, sans pause.</summary>
+    public enum GameScreen { None, Scratch }
 
     public enum CoinSide { Heads, Tails }
 
@@ -43,8 +44,9 @@ namespace LuckyNumber
 
         public GameScreen CurrentScreen { get; private set; }
         public bool IsPaused => CurrentScreen != GameScreen.None;
-        /// <summary>Les écrans spéciaux ne s'ouvrent ni pendant un mini-jeu ni après la victoire.</summary>
-        public bool CanOpenScreen => State == GameState.Counting || State == GameState.AwaitingFinal;
+        /// <summary>Acheter et ouvrir un écran : impossible pendant un mini-jeu ou après la victoire.</summary>
+        public bool CanShop => State == GameState.Counting || State == GameState.AwaitingFinal;
+        public bool CanOpenScreen => CanShop;
         public int StepSize => Mathf.Max(1, Mathf.RoundToInt(Upgrades.Value(UpgradeType.Step)));
         public float CountInterval => Mathf.Max(0.05f, Upgrades.Value(UpgradeType.Speed));
         /// <summary>Avancement vers le prochain comptage (0 à 1), pour une barre ou une animation.</summary>
@@ -223,13 +225,16 @@ namespace LuckyNumber
             ScreenChanged?.Invoke(screen);
         }
 
-        // ---------- Améliorations (écran Shop) ----------
+        // ---------- Améliorations (toujours visibles, sans pause) ----------
 
         public bool CanAfford(int price) => price > 0 && Counter >= price;
 
+        public bool CanBuyUpgrade(UpgradeType type) =>
+            CanShop && !Upgrades.IsMaxed(type) && CanAfford(Upgrades.NextPrice(type));
+
         public bool TryBuyUpgrade(UpgradeType type)
         {
-            if (CurrentScreen != GameScreen.Shop || Upgrades.IsMaxed(type)) return false;
+            if (!CanBuyUpgrade(type)) return false;
             if (!TrySpend(Upgrades.NextPrice(type))) return false;
 
             Upgrades.LevelUp(type);

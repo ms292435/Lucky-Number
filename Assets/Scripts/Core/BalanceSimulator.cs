@@ -51,7 +51,7 @@ namespace LuckyNumber
             public float miniGameWinRate = 0.5f;
             public float miniGameSeconds = 15f;
             public float coinFlipSeconds = 6f;
-            /// <summary>Temps passé dans un écran spécial (le comptage est en pause, mais le joueur réel y passe du temps).</summary>
+            /// <summary>Temps passé dans l'écran Tickets (le comptage est en pause, mais le joueur réel y passe du temps).</summary>
             public float screenVisitSeconds = 4f;
             public float scratchSeconds = 3f;
             /// <summary>Le joueur Équilibré n'achète plus d'amélioration au-delà de ce compteur.</summary>
@@ -151,7 +151,6 @@ namespace LuckyNumber
 
             void Shop()
             {
-                bool visited = false;
                 if (strategy == Strategy.Completionist)
                 {
                     // Achète l'amélioration la moins chère tant qu'il peut.
@@ -165,17 +164,16 @@ namespace LuckyNumber
                             if (p > 0 && p < best) { best = p; cheapest = d.type; }
                         }
                         if (cheapest == null || !Buy(cheapest.Value)) break;
-                        visited = true;
                     }
                 }
                 else if (strategy == Strategy.Balanced && counter < player.balancedStopBuyingAt)
                 {
                     foreach (var t in BalancedPriority)
                     {
-                        if (Buy(t)) { visited = true; break; }
+                        if (Buy(t)) break;
                     }
                 }
-                if (visited) r.totalSeconds += player.screenVisitSeconds;
+                // Les améliorations s'achètent sans pause : aucun temps perdu.
 
                 // Tickets : le joueur Équilibré gratte tant que c'est bon marché.
                 if (strategy == Strategy.Balanced && tickets > 0 && TicketPrice() <= 25 && counter > 100 + TicketPrice())
