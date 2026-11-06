@@ -43,7 +43,8 @@ namespace LuckyNumber.EditorTools
 
             var blackjack = Object.FindAnyObjectByType<BlackjackMiniGame>(FindObjectsInactive.Include);
             var slots = Object.FindAnyObjectByType<SlotMachineMiniGame>(FindObjectsInactive.Include);
-            if (blackjack == null || slots == null)
+            var dice = Object.FindAnyObjectByType<DiceMiniGame>(FindObjectsInactive.Include);
+            if (blackjack == null || slots == null || dice == null)
             {
                 EditorUtility.DisplayDialog("Lucky Number", "Mini-jeux introuvables. Relance « Lucky Number > Configurer la scène ».", "OK");
                 return;
@@ -54,23 +55,80 @@ namespace LuckyNumber.EditorTools
             Undo.RecordObject(window, "Visuels des mini-jeux");
             window.sizeDelta = WindowSize;
 
-            // Nettoyage : ancien texte provisoire et anciens visuels.
-            foreach (var name in new[] { "ContentHint", "BlackjackView", "SlotMachineView" })
-            {
-                var old = window.Find(name);
-                if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
-            }
+            var hint = window.Find("ContentHint");
+            if (hint != null) Undo.DestroyObjectImmediate(hint.gameObject);
 
+            // On n'ajoute que les visuels absents : ceux déjà là (et tes réglages) ne sont pas touchés.
+            // Pour reconstruire un visuel, supprime-le dans la Hierarchy puis relance ce menu.
             int missing = 0;
-            BuildBlackjack(window, blackjack, ref missing);
-            BuildSlotMachine(window, slots, ref missing);
+            var added = new List<string>();
+            if (window.Find("BlackjackView") == null) { BuildBlackjack(window, blackjack, ref missing); added.Add("blackjack"); }
+            if (window.Find("SlotMachineView") == null) { BuildSlotMachine(window, slots, ref missing); added.Add("machine à sous"); }
+            if (window.Find("DiceView") == null) { BuildDice(window, dice); added.Add("dés"); }
 
             EditorSceneManager.MarkSceneDirty(window.gameObject.scene);
             Selection.activeGameObject = window.gameObject;
             if (missing > 0)
                 Debug.LogWarning($"[Lucky Number] {missing} sprite(s) introuvable(s). Vérifie que les packs sont bien dans Assets/Art.");
-            else
-                Debug.Log("[Lucky Number] Visuels du blackjack et de la machine à sous ajoutés. Pense à sauvegarder la scène.");
+            Debug.Log(added.Count > 0
+                ? $"[Lucky Number] Visuels ajoutés : {string.Join(", ", added)}. Pense à sauvegarder la scène."
+                : "[Lucky Number] Tous les visuels sont déjà là. Pour en reconstruire un, supprime-le dans la Hierarchy et relance le menu.");
+        }
+
+        // ---------- Dés ----------
+
+        static readonly Color FeltColor = new Color(0.12f, 0.35f, 0.2f, 1f);
+
+        static void BuildDice(RectTransform window, DiceMiniGame miniGame)
+        {
+            var holder = Node("DiceView", window);
+            Stretch(holder, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            Undo.RegisterCreatedObjectUndo(holder.gameObject, "Visuel dés");
+            var content = Node("Content", holder);
+            Stretch(content, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            var hint = Label(content, "Hint", "", 11, TextAnchor.MiddleCenter, Color.white);
+            Place(hint.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(330, 14));
+
+            // Table (tapis) : zone d'atterrissage, à remplacer par ton sprite.
+            var table = Node("Table", content);
+            Place(table, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 6), new Vector2(320, 120));
+            AddImage(table, FeltColor, raycast: false);
+
+            var roll = Label(content, "Roll", "", 11, TextAnchor.MiddleCenter, Color.white);
+            Place(roll.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 58), new Vector2(340, 14));
+            var result = Label(content, "Result", "", 12, TextAnchor.MiddleCenter, Color.white);
+            Place(result.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 42), new Vector2(330, 16));
+
+            // Boutons des sommes 2 à 12.
+            var guessPanel = Node("GuessButtons", content);
+            Place(guessPanel, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 10), new Vector2(340, 26));
+            var buttons = new Button[11];
+            for (int i = 0; i < 11; i++)
+                buttons[i] = MakeButton(guessPanel, $"Guess{i + 2}", (i + 2).ToString(), out _,
+                    new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(i * 31, 0), new Vector2(28, 26));
+
+            var cont = MakeButton(content, "ContinueButton", "Continue", out _,
+                new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 10), new Vector2(120, 28));
+            cont.gameObject.SetActive(false);
+
+            var view = holder.gameObject.AddComponent<DiceView>();
+            var so = new SerializedObject(view);
+            so.FindProperty("miniGame").objectReferenceValue = miniGame;
+            so.FindProperty("content").objectReferenceValue = content.gameObject;
+            so.FindProperty("guessPanel").objectReferenceValue = guessPanel.gameObject;
+            var guessProp = so.FindProperty("guessButtons");
+            guessProp.arraySize = 11;
+            for (int i = 0; i < 11; i++) guessProp.GetArrayElementAtIndex(i).objectReferenceValue = buttons[i];
+            so.FindProperty("tableArea").objectReferenceValue = table;
+            so.FindProperty("hintText").objectReferenceValue = hint;
+            so.FindProperty("rollText").objectReferenceValue = roll;
+            so.FindProperty("resultText").objectReferenceValue = result;
+            so.FindProperty("continueButton").objectReferenceValue = cont;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            MarkCustomView(miniGame);
+            content.gameObject.SetActive(false);
         }
 
         // ---------- Blackjack ----------

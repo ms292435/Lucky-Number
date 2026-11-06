@@ -57,6 +57,42 @@ namespace LuckyNumber.EditorTools
             Debug.Log("[Lucky Number] Scène configurée. Lance le Play mode pour tester.", root);
         }
 
+        [MenuItem("Lucky Number/Mettre à jour les noms et descriptions des améliorations")]
+        static void RefreshUpgradeTextsMenu()
+        {
+            int updated = RefreshUpgradeTexts();
+            Debug.Log(updated >= 0
+                ? $"[Lucky Number] Noms et descriptions mis à jour ({updated} amélioration(s)). Prix et valeurs inchangés."
+                : $"[Lucky Number] {ConfigPath} introuvable.");
+        }
+
+        /// <summary>
+        /// Recopie dans GameConfig les noms et descriptions par défaut des améliorations,
+        /// sans toucher aux prix ni aux valeurs (ton équilibrage est conservé). Renvoie -1 si pas de GameConfig.
+        /// </summary>
+        internal static int RefreshUpgradeTexts()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<GameConfig>(ConfigPath);
+            if (config == null) return -1;
+
+            Undo.RecordObject(config, "Textes des améliorations");
+            int updated = 0;
+            foreach (var def in GameConfig.DefaultUpgrades())
+            {
+                var existing = config.upgrades.Find(u => u != null && u.type == def.type);
+                if (existing == null || (existing.displayName == def.displayName && existing.description == def.description)) continue;
+                existing.displayName = def.displayName;
+                existing.description = def.description;
+                updated++;
+            }
+            if (updated > 0)
+            {
+                EditorUtility.SetDirty(config);
+                AssetDatabase.SaveAssets();
+            }
+            return updated;
+        }
+
         [MenuItem("Lucky Number/Remettre les valeurs et textes par défaut")]
         static void ResetDefaults()
         {

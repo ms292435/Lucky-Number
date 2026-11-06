@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LuckyNumber.GameConfig
   target: 777
   finalThreshold: 776
+  interruptionGracePoints: 27
   coinFlipLossPercent: 0.5
   ticketBasePrice: 20
   ticketPriceIncrement: 1
@@ -25,7 +26,7 @@ MonoBehaviour:
   upgrades:
   - type: 0
     displayName: Bigger Steps
-    description: Count more numbers at once.
+    description: 'Each count adds more points: count by 2, then by 3...'
     values:
     - 1
     - 2
@@ -35,7 +36,7 @@ MonoBehaviour:
     prices: 1b0000004d000000b100000015010000
   - type: 1
     displayName: Speed
-    description: Count faster.
+    description: Less time between two counts, so you count faster.
     values:
     - 1
     - 0.8
@@ -45,7 +46,8 @@ MonoBehaviour:
     prices: 11000000390000007f000000e3000000
   - type: 2
     displayName: Focus
-    description: The Croupier interrupts you less often.
+    description: Lower chance that the Croupier stops you for a mini-game at each
+      count.
     values:
     - 0.04
     - 0.035
@@ -56,7 +58,7 @@ MonoBehaviour:
     prices: 1b0000002f0000005700000093000000d9000000
   - type: 3
     displayName: Sore Loser
-    description: Lose fewer points when you lose a mini-game.
+    description: When you lose a mini-game, you lose a smaller part of your points.
     values:
     - 0.2
     - 0.18
@@ -67,7 +69,7 @@ MonoBehaviour:
     prices: 1100000025000000430000006b000000a7000000
   - type: 4
     displayName: Smart Scratcher
-    description: Scratching tickets costs less.
+    description: Scratching a lottery ticket costs fewer points.
     values:
     - 0
     - 3
@@ -76,7 +78,7 @@ MonoBehaviour:
     prices: 250000004d00000089000000
   - type: 5
     displayName: Bribe
-    description: Pay the Croupier to skip a mini-game.
+    description: When the Croupier stops you, pay him points to skip the mini-game.
     values:
     - 0
     - 77
@@ -85,7 +87,7 @@ MonoBehaviour:
     prices: 2f000000610000009d000000
   - type: 6
     displayName: Lucky Sevens
-    description: Bonus points on every multiple of 7.
+    description: Bonus points each time your count passes 7, 14, 21, 28...
     values:
     - 0
     - 1
