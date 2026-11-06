@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace LuckyNumber
@@ -19,13 +20,15 @@ namespace LuckyNumber
         public int Die2 { get; private set; }
         public int Sum => Die1 + Die2;
         /// <summary>Nombre de relances dues à une égalité.</summary>
-        public int Rerolls { get; private set; }
+        public int Rerolls => TiedRolls.Count;
+        /// <summary>Lancers à égalité (dé 1, dé 2), dans l'ordre, avant le lancer final.</summary>
+        public List<Vector2Int> TiedRolls { get; } = new List<Vector2Int>();
         public bool PlayerWon { get; private set; }
 
         protected override void OnBegin()
         {
             CurrentPhase = Phase.Guessing;
-            Rerolls = 0;
+            TiedRolls.Clear();
             Die1 = Die2 = 0;
         }
 
@@ -36,17 +39,18 @@ namespace LuckyNumber
             PlayerGuess = Mathf.Clamp(guess, 2, 12);
             CroupierGuess = ChooseCroupierGuess(PlayerGuess);
 
+            // Égalité de distance : on garde le lancer pour l'afficher, puis on relance.
+            TiedRolls.Clear();
             int playerDistance, croupierDistance;
-            Rerolls = -1;
-            do
+            while (true)
             {
-                Rerolls++;
                 Die1 = Random.Range(1, 7);
                 Die2 = Random.Range(1, 7);
                 playerDistance = Mathf.Abs(Sum - PlayerGuess);
                 croupierDistance = Mathf.Abs(Sum - CroupierGuess);
+                if (playerDistance != croupierDistance) break;
+                TiedRolls.Add(new Vector2Int(Die1, Die2));
             }
-            while (playerDistance == croupierDistance);
 
             PlayerWon = playerDistance < croupierDistance;
             CurrentPhase = Phase.Result;
@@ -82,9 +86,10 @@ namespace LuckyNumber
                 return;
             }
 
-            GUILayout.Label($"Dice: {Die1} + {Die2} = {Sum}");
             GUILayout.Label($"You: {PlayerGuess}   ·   Croupier: {CroupierGuess}");
-            if (Rerolls > 0) GUILayout.Label($"Tie! Dice rerolled {Rerolls} time(s).");
+            foreach (var tie in TiedRolls)
+                GUILayout.Label($"Roll: {tie.x} + {tie.y} = {tie.x + tie.y}  →  tie, both equally close! Rerolling…");
+            GUILayout.Label($"{(TiedRolls.Count > 0 ? "Final roll" : "Roll")}: {Die1} + {Die2} = {Sum}");
             GUILayout.Label(PlayerWon ? "You win!" : "You lose…");
             if (GUILayout.Button("Continue", GUILayout.Height(48))) Continue();
         }

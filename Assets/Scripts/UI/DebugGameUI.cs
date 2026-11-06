@@ -11,6 +11,9 @@ namespace LuckyNumber
     {
         const float VirtualHeight = 720f;
 
+        [Tooltip("Avec la vraie interface (GameUI) : ne dessine que le contenu du mini-jeu en cours, en attendant ses visuels.")]
+        [SerializeField] bool miniGamesOnly;
+
         GameManager game;
         CroupierDialogue dialogue;
         GUIStyle bigStyle, titleStyle, panelTitleStyle;
@@ -24,6 +27,19 @@ namespace LuckyNumber
             game.TicketScratched += won => Notify(won ? "JACKPOT! Straight to 776." : "No luck this time.");
             game.CoinFlipped += (side, won) => Notify($"The coin lands on {side}: {(won ? "you win" : "you lose, −50%")}");
             game.LuckyDayStarted += () => Notify("Today is your lucky day!");
+        }
+
+        /// <summary>Contenu du mini-jeu seul, centré, par-dessus la fenêtre MiniGameWindow de GameUI.</summary>
+        void DrawMiniGameOnly(float width)
+        {
+            var interruptions = game.Interruptions;
+            if (game.State != GameState.Interrupted || interruptions == null || !interruptions.IsActive || interruptions.AwaitingChoice)
+                return;
+            if (interruptions.Current.HasCustomView) return;
+
+            GUILayout.BeginArea(new Rect(width / 2f - 280, 230, 560, 300));
+            interruptions.Current.DrawDebugGUI();
+            GUILayout.EndArea();
         }
 
         void Notify(string text)
@@ -51,6 +67,12 @@ namespace LuckyNumber
             float scale = Screen.height / VirtualHeight;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             float width = Screen.width / scale;
+
+            if (miniGamesOnly)
+            {
+                DrawMiniGameOnly(width);
+                return;
+            }
 
             DrawStatus();
             DrawShop(width);

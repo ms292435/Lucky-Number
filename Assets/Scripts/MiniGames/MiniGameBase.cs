@@ -9,9 +9,13 @@ namespace LuckyNumber
     /// </summary>
     public abstract class MiniGameBase : MonoBehaviour
     {
+        [Tooltip("Coché quand le mini-jeu a son visuel dans l'interface : le prototype (IMGUI) ne le dessine plus.")]
+        [SerializeField] bool hasCustomView;
+
         Action<bool> onFinished;
 
         public abstract string DisplayName { get; }
+        public bool HasCustomView => hasCustomView;
         public bool IsRunning { get; private set; }
 
         public void Begin(Action<bool> onFinished)

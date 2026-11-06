@@ -31,6 +31,7 @@ namespace LuckyNumber
         readonly float[] reelPosition = new float[ReelCount];
 
         public int SymbolCount => symbols.Length;
+        public int SevensToWin => sevensToWin;
         /// <summary>Position continue du rouleau (pour animer un vrai défilement).</summary>
         public float ReelPosition(int reel) => reelPosition[reel];
         public int SymbolIndex(int reel) => Mathf.FloorToInt(reelPosition[reel]) % symbols.Length;
@@ -52,12 +53,13 @@ namespace LuckyNumber
                 reelPosition[i] = (reelPosition[i] + symbolsPerSecond * Time.deltaTime) % symbols.Length;
         }
 
-        /// <summary>Arrête le prochain rouleau sur le symbole visible.</summary>
+        /// <summary>Arrête le prochain rouleau sur le symbole le plus proche de la ligne de gain.</summary>
         public void StopReel()
         {
             if (!IsRunning || CurrentPhase != Phase.Spinning) return;
 
-            reelPosition[NextReel] = Mathf.Floor(reelPosition[NextReel]);
+            // Arrondi (et non plancher) : le symbole qui arrive au centre l'emporte sur celui qui en sort.
+            reelPosition[NextReel] = Mathf.Round(reelPosition[NextReel]) % symbols.Length;
             NextReel++;
 
             if (NextReel < ReelCount) return;
