@@ -10,7 +10,7 @@ namespace LuckyNumber
     {
         public enum Phase { Guessing, Result }
 
-        public override string DisplayName => "Dés";
+        public override string DisplayName => "Dice";
 
         public Phase CurrentPhase { get; private set; }
         public int PlayerGuess { get; private set; }
@@ -74,7 +74,7 @@ namespace LuckyNumber
         {
             if (CurrentPhase == Phase.Guessing)
             {
-                GUILayout.Label("Devine la somme des deux dés. Le plus proche gagne.");
+                GUILayout.Label("Guess the sum of the two dice. Closest wins.");
                 GUILayout.BeginHorizontal();
                 for (int n = 2; n <= 12; n++)
                     if (GUILayout.Button(n.ToString(), GUILayout.Height(48))) SubmitGuess(n);
@@ -82,11 +82,11 @@ namespace LuckyNumber
                 return;
             }
 
-            GUILayout.Label($"Dés : {Die1} + {Die2} = {Sum}");
-            GUILayout.Label($"Toi : {PlayerGuess}   ·   Croupier : {CroupierGuess}");
-            if (Rerolls > 0) GUILayout.Label($"Égalité ! Dés relancés {Rerolls} fois.");
-            GUILayout.Label(PlayerWon ? "Gagné !" : "Perdu…");
-            if (GUILayout.Button("Continuer", GUILayout.Height(48))) Continue();
+            GUILayout.Label($"Dice: {Die1} + {Die2} = {Sum}");
+            GUILayout.Label($"You: {PlayerGuess}   ·   Croupier: {CroupierGuess}");
+            if (Rerolls > 0) GUILayout.Label($"Tie! Dice rerolled {Rerolls} time(s).");
+            GUILayout.Label(PlayerWon ? "You win!" : "You lose…");
+            if (GUILayout.Button("Continue", GUILayout.Height(48))) Continue();
         }
     }
 }

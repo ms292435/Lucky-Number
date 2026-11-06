@@ -17,7 +17,7 @@ namespace LuckyNumber
         [Tooltip("Durée d'un échange de deux gobelets (secondes). Plus c'est court, plus c'est dur.")]
         [SerializeField] float swapDuration = 0.35f;
 
-        public override string DisplayName => "Bonneteau";
+        public override string DisplayName => "Shell Game";
 
         public Phase CurrentPhase { get; private set; }
         /// <summary>Gobelet qui cache la bille.</summary>
@@ -118,10 +118,10 @@ namespace LuckyNumber
         {
             string hint = CurrentPhase switch
             {
-                Phase.Showing => "Regarde bien où est la bille…",
-                Phase.Shuffling => "Le Croupier mélange.",
-                Phase.Choosing => "Sous quel gobelet est la bille ?",
-                _ => PlayerWon ? "Gagné !" : "Perdu…"
+                Phase.Showing => "Watch where the ball is…",
+                Phase.Shuffling => "The Croupier is shuffling.",
+                Phase.Choosing => "Which cup is the ball under?",
+                _ => PlayerWon ? "You win!" : "You lose…"
             };
             GUILayout.Label(hint);
 
@@ -143,11 +143,11 @@ namespace LuckyNumber
                 }
                 else
                 {
-                    GUI.Box(rect, cup == ChosenCup ? $"Ton choix\n{label}" : label);
+                    GUI.Box(rect, cup == ChosenCup ? $"Your pick\n{label}" : label);
                 }
             }
 
-            if (CurrentPhase == Phase.Result && GUILayout.Button("Continuer", GUILayout.Height(48))) Continue();
+            if (CurrentPhase == Phase.Result && GUILayout.Button("Continue", GUILayout.Height(48))) Continue();
         }
     }
 }

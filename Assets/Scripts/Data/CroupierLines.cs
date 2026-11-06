@@ -56,22 +56,22 @@ namespace LuckyNumber
         {
             entries = new List<Entry>
             {
-                E(CroupierEvent.GameStart, "777 ? Personne n'y arrive jamais."),
-                E(CroupierEvent.Milestone100, "Tiens, tu tiens encore debout ?"),
-                E(CroupierEvent.Milestone300, "Hmm. Pas mal, pour un débutant."),
-                E(CroupierEvent.Milestone500, "Tu commences à m'agacer."),
-                E(CroupierEvent.Milestone700, "On se calme, on se calme…"),
-                E(CroupierEvent.MiniGameStart, "Une petite partie ? Tu n'as pas le choix.", "Pause ! On joue."),
-                E(CroupierEvent.PlayerWonMiniGame, "Coup de chance."),
-                E(CroupierEvent.PlayerLostMiniGame, "Merci pour les points !"),
-                E(CroupierEvent.BribePaid, "On peut toujours s'arranger."),
-                E(CroupierEvent.TicketLost, "Encore un ?"),
-                E(CroupierEvent.TicketWon, "Jackpot… Direction 776. Mais la pièce, c'est moi qui la lance."),
-                E(CroupierEvent.LuckyDay, "Aujourd'hui c'est ton jour. Je ne t'interromps plus… mais la pièce, on la jouera."),
-                E(CroupierEvent.TrapBought, "Tu viens vraiment de faire ça ?"),
-                E(CroupierEvent.CoinFlipStart, "Pile ou face. Tout se joue maintenant."),
-                E(CroupierEvent.CoinFlipWon, "Non… non, non, non !"),
-                E(CroupierEvent.CoinFlipLost, "La moitié pour moi. Recommence."),
+                E(CroupierEvent.GameStart, "777? Nobody ever makes it."),
+                E(CroupierEvent.Milestone100, "Oh, still standing?"),
+                E(CroupierEvent.Milestone300, "Hmm. Not bad, for a beginner."),
+                E(CroupierEvent.Milestone500, "You're starting to annoy me."),
+                E(CroupierEvent.Milestone700, "Easy now, easy…"),
+                E(CroupierEvent.MiniGameStart, "Fancy a little game? You don't get a choice.", "Hold it! Let's play."),
+                E(CroupierEvent.PlayerWonMiniGame, "Beginner's luck."),
+                E(CroupierEvent.PlayerLostMiniGame, "Thanks for the points!"),
+                E(CroupierEvent.BribePaid, "We can always come to an arrangement."),
+                E(CroupierEvent.TicketLost, "Another one?"),
+                E(CroupierEvent.TicketWon, "Jackpot… Straight to 776. But I'm the one flipping the coin."),
+                E(CroupierEvent.LuckyDay, "Today's your day. I'll stop interrupting… but we still flip the coin."),
+                E(CroupierEvent.TrapBought, "Did you seriously just do that?"),
+                E(CroupierEvent.CoinFlipStart, "Heads or tails. Everything comes down to this."),
+                E(CroupierEvent.CoinFlipWon, "No… no, no, no!"),
+                E(CroupierEvent.CoinFlipLost, "Half of it goes to me. Start again."),
             };
         }
 

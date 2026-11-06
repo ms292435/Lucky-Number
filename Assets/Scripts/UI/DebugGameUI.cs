@@ -5,6 +5,7 @@ namespace LuckyNumber
     /// <summary>
     /// Interface de prototype en IMGUI : rend le jeu jouable sans aucun réglage de scène.
     /// À remplacer (ou désactiver) quand la vraie UI sera en place.
+    /// Textes affichés en anglais (langue principale du jeu).
     /// </summary>
     public class DebugGameUI : MonoBehaviour
     {
@@ -20,9 +21,9 @@ namespace LuckyNumber
         {
             game = GetComponentInParent<GameManager>();
             dialogue = GetComponentInParent<CroupierDialogue>();
-            game.TicketScratched += won => Notify(won ? "TICKET GAGNANT ! Direction 776." : "Ticket perdant.");
-            game.CoinFlipped += (side, won) => Notify($"La pièce tombe sur {side} : {(won ? "gagné" : "perdu, −50 %")}");
-            game.LuckyDayStarted += () => Notify("Aujourd'hui, c'est votre jour de chance !");
+            game.TicketScratched += won => Notify(won ? "JACKPOT! Straight to 776." : "No luck this time.");
+            game.CoinFlipped += (side, won) => Notify($"The coin lands on {side}: {(won ? "you win" : "you lose, −50%")}");
+            game.LuckyDayStarted += () => Notify("Today is your lucky day!");
         }
 
         void Notify(string text)
@@ -68,30 +69,30 @@ namespace LuckyNumber
 
             string status = game.State switch
             {
-                GameState.Counting when game.IsPaused => "Temps en pause",
-                GameState.Counting => $"Compte de {game.StepSize} en {game.StepSize} toutes les {game.CountInterval:0.##} s",
-                GameState.Interrupted => "Interrompu par le Croupier",
-                GameState.AwaitingFinal => "776 : l'heure du pile ou face",
-                GameState.Won => "Victoire !",
+                GameState.Counting when game.IsPaused => "Time paused",
+                GameState.Counting => $"Counting by {game.StepSize} every {game.CountInterval:0.##} s",
+                GameState.Interrupted => "Interrupted by the Croupier",
+                GameState.AwaitingFinal => "776: time for the coin flip",
+                GameState.Won => "Victory!",
                 _ => ""
             };
             GUILayout.Label(status);
             GUILayout.HorizontalSlider(game.CountProgress, 0f, 1f);
 
-            if (game.LuckyDay) GUILayout.Label("★ Jour de chance : plus d'interruptions");
+            if (game.LuckyDay) GUILayout.Label("★ Lucky day: no more interruptions");
 
             GUILayout.Space(16);
-            GUILayout.Label($"Tickets de loto : {game.Lottery.Tickets}   (premiers ratés : {game.Lottery.MissedPrimes(game.HighestReached)})");
+            GUILayout.Label($"Lottery tickets: {game.Lottery.Tickets}   (primes missed: {game.Lottery.MissedPrimes(game.HighestReached)})");
             GUI.enabled = game.CanOpenScreen && !game.IsPaused;
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Améliorations", GUILayout.Height(48))) game.OpenScreen(GameScreen.Shop);
+            if (GUILayout.Button("Upgrades", GUILayout.Height(48))) game.OpenScreen(GameScreen.Shop);
             if (GUILayout.Button("Tickets", GUILayout.Height(48))) game.OpenScreen(GameScreen.Scratch);
             GUILayout.EndHorizontal();
             GUI.enabled = true;
 
             GUILayout.Space(16);
             if (dialogue != null && dialogue.IsShowing)
-                GUILayout.Label($"Croupier : « {dialogue.CurrentLine} »");
+                GUILayout.Label($"Croupier: “{dialogue.CurrentLine}”");
             if (Time.unscaledTime - lastEventTime < 3f)
                 GUILayout.Label(lastEvent);
             GUILayout.EndArea();
@@ -100,7 +101,7 @@ namespace LuckyNumber
         void DrawShop(float width)
         {
             GUILayout.BeginArea(new Rect(width - 480, 20, 460, 680));
-            GUILayout.Label("Améliorations", titleStyle);
+            GUILayout.Label("Upgrades", titleStyle);
 
             foreach (var def in game.Upgrades.Definitions)
             {
@@ -110,7 +111,7 @@ namespace LuckyNumber
                 if (!maxed) effect += " → " + FormatValue(def.type, game.Upgrades.ValueAt(def.type, level + 1));
 
                 GUILayout.BeginHorizontal(GUI.skin.box);
-                GUILayout.Label($"<b>{def.displayName}</b>  niv. {level}/{def.MaxLevel}\n{effect}", RichLabel(), GUILayout.Width(300));
+                GUILayout.Label($"<b>{def.displayName}</b>  lv. {level}/{def.MaxLevel}\n{effect}", RichLabel(), GUILayout.Width(300));
                 int price = game.Upgrades.NextPrice(def.type);
                 GUI.enabled = !maxed && game.CanAfford(price);
                 if (GUILayout.Button(maxed ? "MAX" : $"{price}", GUILayout.Height(48)))
@@ -118,21 +119,21 @@ namespace LuckyNumber
                 GUI.enabled = true;
                 GUILayout.EndHorizontal();
             }
-            if (GUILayout.Button("Fermer (le temps reprend)", GUILayout.Height(48))) game.CloseScreen();
+            if (GUILayout.Button("Close (time resumes)", GUILayout.Height(48))) game.CloseScreen();
             GUILayout.EndArea();
         }
 
         void DrawScratch(float width)
         {
             GUILayout.BeginArea(new Rect(width - 480, 20, 460, 680));
-            GUILayout.Label("Tickets de loto", titleStyle);
+            GUILayout.Label("Lottery tickets", titleStyle);
             int price = game.TicketPrice;
-            GUILayout.Label($"Tickets : {game.Lottery.Tickets}");
-            GUILayout.Label($"Prix du grattage : {price} pts   ·   Chance : {game.Config.ticketWinChance * 100f:0.#} %");
+            GUILayout.Label($"Tickets: {game.Lottery.Tickets}");
+            GUILayout.Label($"Scratch cost: {price} pts   ·   Chance: {game.Config.ticketWinChance * 100f:0.#}%");
             GUI.enabled = game.Lottery.Tickets > 0 && game.CanAfford(price);
-            if (GUILayout.Button("Gratter un ticket", GUILayout.Height(64))) game.TryScratchTicket();
+            if (GUILayout.Button("Scratch a ticket", GUILayout.Height(64))) game.TryScratchTicket();
             GUI.enabled = true;
-            if (GUILayout.Button("Fermer (le temps reprend)", GUILayout.Height(48))) game.CloseScreen();
+            if (GUILayout.Button("Close (time resumes)", GUILayout.Height(48))) game.CloseScreen();
             GUILayout.EndArea();
         }
 
@@ -152,16 +153,16 @@ namespace LuckyNumber
             if (showInterruption)
             {
                 var mini = interruptions.Current;
-                GUILayout.Label($"Le Croupier t'interrompt : {mini.DisplayName}", panelTitleStyle);
+                GUILayout.Label($"The Croupier interrupts you: {mini.DisplayName}", panelTitleStyle);
                 if (interruptions.AwaitingChoice)
                 {
                     float loss = game.Upgrades.Value(UpgradeType.BadLoser) * 100f;
-                    GUILayout.Label($"Si tu perds, tu perds {loss:0} % de tes points.");
-                    if (GUILayout.Button("Jouer", GUILayout.Height(56))) interruptions.Play();
+                    GUILayout.Label($"If you lose, you lose {loss:0}% of your points.");
+                    if (GUILayout.Button("Play", GUILayout.Height(56))) interruptions.Play();
                     if (interruptions.BribeUnlocked)
                     {
                         GUI.enabled = interruptions.CanBribe;
-                        if (GUILayout.Button($"Payer le Croupier ({interruptions.BribeCost} pts)", GUILayout.Height(56)))
+                        if (GUILayout.Button($"Bribe the Croupier ({interruptions.BribeCost} pts)", GUILayout.Height(56)))
                             interruptions.PayBribe();
                         GUI.enabled = true;
                     }
@@ -173,11 +174,11 @@ namespace LuckyNumber
             }
             else if (game.State == GameState.AwaitingFinal)
             {
-                GUILayout.Label("776 ! Pile ou face contre le Croupier", panelTitleStyle);
-                GUILayout.Label($"Gagne pour compter jusqu'à {game.Config.target}. Perds et tu perds {game.Config.coinFlipLossPercent * 100f:0} %.");
+                GUILayout.Label("776! Heads or tails against the Croupier", panelTitleStyle);
+                GUILayout.Label($"Win to count to {game.Config.target}. Lose and you lose {game.Config.coinFlipLossPercent * 100f:0}%.");
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Pile", GUILayout.Height(64))) game.FlipCoin(CoinSide.Pile);
-                if (GUILayout.Button("Face", GUILayout.Height(64))) game.FlipCoin(CoinSide.Face);
+                if (GUILayout.Button("Heads", GUILayout.Height(64))) game.FlipCoin(CoinSide.Heads);
+                if (GUILayout.Button("Tails", GUILayout.Height(64))) game.FlipCoin(CoinSide.Tails);
                 GUILayout.EndHorizontal();
                 GUILayout.Space(24);
                 GUI.enabled = game.CanBuyTrap;
@@ -187,22 +188,22 @@ namespace LuckyNumber
             }
             else
             {
-                GUILayout.Label("777 ! Victoire !", panelTitleStyle);
-                GUILayout.Label("Le Croupier a perdu son pile ou face.");
-                if (GUILayout.Button("Rejouer", GUILayout.Height(56))) game.StartNewGame();
+                GUILayout.Label("777! Victory!", panelTitleStyle);
+                GUILayout.Label("The Croupier lost the coin flip.");
+                if (GUILayout.Button("Play again", GUILayout.Height(56))) game.StartNewGame();
             }
             GUILayout.EndArea();
         }
 
         static string FormatValue(UpgradeType type, float v) => type switch
         {
-            UpgradeType.Step => $"{v:0} par comptage",
+            UpgradeType.Step => $"{v:0} per count",
             UpgradeType.Speed => $"{v:0.##} s",
-            UpgradeType.Focus => $"{v * 100f:0.#} % d'interruption",
-            UpgradeType.BadLoser => $"−{v * 100f:0} % en cas de défaite",
-            UpgradeType.SmartScratch => v > 0 ? $"−{v:0} pts par ticket" : "aucune réduction",
-            UpgradeType.Bribe => v > 0 ? $"payer {v:0} pts" : "verrouillé",
-            UpgradeType.LuckySeven => v > 0 ? $"+{v:0} sur les multiples de 7" : "aucun bonus",
+            UpgradeType.Focus => $"{v * 100f:0.#}% interruption",
+            UpgradeType.BadLoser => $"−{v * 100f:0}% on a loss",
+            UpgradeType.SmartScratch => v > 0 ? $"−{v:0} pts per ticket" : "no discount",
+            UpgradeType.Bribe => v > 0 ? $"pay {v:0} pts" : "locked",
+            UpgradeType.LuckySeven => v > 0 ? $"+{v:0} on multiples of 7" : "no bonus",
             _ => v.ToString("0.##")
         };
     }

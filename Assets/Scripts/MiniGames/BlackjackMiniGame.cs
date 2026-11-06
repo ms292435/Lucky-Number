@@ -21,7 +21,7 @@ namespace LuckyNumber
 
             public override string ToString()
             {
-                string rank = Rank switch { 1 => "A", 11 => "V", 12 => "D", 13 => "R", _ => Rank.ToString() };
+                string rank = Rank switch { 1 => "A", 11 => "J", 12 => "Q", 13 => "K", _ => Rank.ToString() };
                 string suit = Suit switch { 0 => "♠", 1 => "♥", 2 => "♦", _ => "♣" };
                 return rank + suit;
             }
@@ -68,7 +68,7 @@ namespace LuckyNumber
             if (!IsRunning || CurrentPhase != Phase.PlayerTurn) return;
             PlayerHand.Add(Draw());
 
-            if (PlayerTotal > 21) EndRound(false, "Tu dépasses 21.");
+            if (PlayerTotal > 21) EndRound(false, "You went over 21.");
             else if (PlayerTotal == 21) Stand();
         }
 
@@ -80,9 +80,9 @@ namespace LuckyNumber
                 CroupierHand.Add(Draw());
 
             int player = PlayerTotal, croupier = CroupierTotal;
-            if (croupier > 21) EndRound(true, "Le Croupier dépasse 21.");
-            else if (player > croupier) EndRound(true, $"{player} contre {croupier}.");
-            else if (player < croupier) EndRound(false, $"{player} contre {croupier}.");
+            if (croupier > 21) EndRound(true, "The Croupier went over 21.");
+            else if (player > croupier) EndRound(true, $"{player} vs {croupier}.");
+            else if (player < croupier) EndRound(false, $"{player} vs {croupier}.");
             else
             {
                 // Égalité : nouvelle main.
@@ -156,22 +156,22 @@ namespace LuckyNumber
         public override void DrawDebugGUI()
         {
             bool playing = CurrentPhase == Phase.PlayerTurn;
-            if (Ties > 0 && playing) GUILayout.Label($"Égalité ! Nouvelle main ({Ties}).");
+            if (Ties > 0 && playing) GUILayout.Label($"Tie! New hand ({Ties}).");
 
-            GUILayout.Label($"Croupier : {HandText(CroupierHand, playing)}   {(playing ? "" : $"({CroupierTotal})")}");
-            GUILayout.Label($"Toi : {HandText(PlayerHand, false)}   ({PlayerTotal})");
+            GUILayout.Label($"Croupier: {HandText(CroupierHand, playing)}   {(playing ? "" : $"({CroupierTotal})")}");
+            GUILayout.Label($"You: {HandText(PlayerHand, false)}   ({PlayerTotal})");
 
             if (playing)
             {
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Tirer", GUILayout.Height(56))) Hit();
-                if (GUILayout.Button("Rester", GUILayout.Height(56))) Stand();
+                if (GUILayout.Button("Hit", GUILayout.Height(56))) Hit();
+                if (GUILayout.Button("Stand", GUILayout.Height(56))) Stand();
                 GUILayout.EndHorizontal();
                 return;
             }
 
-            GUILayout.Label($"{ResultText} {(PlayerWon ? "Gagné !" : "Perdu…")}");
-            if (GUILayout.Button("Continuer", GUILayout.Height(48))) Continue();
+            GUILayout.Label($"{ResultText} {(PlayerWon ? "You win!" : "You lose…")}");
+            if (GUILayout.Button("Continue", GUILayout.Height(48))) Continue();
         }
     }
 }

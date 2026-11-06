@@ -62,7 +62,7 @@ namespace LuckyNumber
 
         [Header("Piège à 776")]
         public string trapName = "???";
-        [TextArea] public string trapDescription = "Change tout.";
+        [TextArea] public string trapDescription = "Changes everything.";
         public int trapPrice = 776;
 
         [Header("Améliorations")]
@@ -81,7 +81,7 @@ namespace LuckyNumber
             ticketMinPrice = 7;
             ticketWinChance = 0.01f;
             trapName = "???";
-            trapDescription = "Change tout.";
+            trapDescription = "Changes everything.";
             trapPrice = 776;
             upgrades = DefaultUpgrades();
         }
@@ -91,19 +91,19 @@ namespace LuckyNumber
         {
             return new List<UpgradeDefinition>
             {
-                new UpgradeDefinition(UpgradeType.Step, "Pas", "Compte plus de nombres à la fois.",
+                new UpgradeDefinition(UpgradeType.Step, "Bigger Steps", "Count more numbers at once.",
                     new[] { 1f, 2f, 3f, 4f, 5f }, new[] { 27, 77, 177, 277 }),
-                new UpgradeDefinition(UpgradeType.Speed, "Vitesse", "Compte plus vite.",
+                new UpgradeDefinition(UpgradeType.Speed, "Speed", "Count faster.",
                     new[] { 1f, 0.8f, 0.65f, 0.5f, 0.4f }, new[] { 17, 57, 127, 227 }),
-                new UpgradeDefinition(UpgradeType.Focus, "Concentration", "Le Croupier t'interrompt moins souvent.",
+                new UpgradeDefinition(UpgradeType.Focus, "Focus", "The Croupier interrupts you less often.",
                     new[] { 0.04f, 0.035f, 0.03f, 0.025f, 0.02f, 0.015f }, new[] { 27, 47, 87, 147, 217 }),
-                new UpgradeDefinition(UpgradeType.BadLoser, "Mauvais perdant", "Perds moins de points quand tu rates un mini-jeu.",
+                new UpgradeDefinition(UpgradeType.BadLoser, "Sore Loser", "Lose fewer points when you lose a mini-game.",
                     new[] { 0.2f, 0.18f, 0.16f, 0.14f, 0.12f, 0.1f }, new[] { 17, 37, 67, 107, 167 }),
-                new UpgradeDefinition(UpgradeType.SmartScratch, "Grattage malin", "Les tickets coûtent moins cher à gratter.",
+                new UpgradeDefinition(UpgradeType.SmartScratch, "Smart Scratcher", "Scratching tickets costs less.",
                     new[] { 0f, 3f, 6f, 9f }, new[] { 37, 77, 137 }),
-                new UpgradeDefinition(UpgradeType.Bribe, "Pot-de-vin", "Paie le Croupier pour éviter un mini-jeu.",
+                new UpgradeDefinition(UpgradeType.Bribe, "Bribe", "Pay the Croupier to skip a mini-game.",
                     new[] { 0f, 77f, 57f, 37f }, new[] { 47, 97, 157 }),
-                new UpgradeDefinition(UpgradeType.LuckySeven, "Sept porte-bonheur", "Bonus de points sur chaque multiple de 7.",
+                new UpgradeDefinition(UpgradeType.LuckySeven, "Lucky Sevens", "Bonus points on every multiple of 7.",
                     new[] { 0f, 1f, 2f, 3f }, new[] { 17, 47, 97 }),
             };
         }

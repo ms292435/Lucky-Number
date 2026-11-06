@@ -57,23 +57,48 @@ namespace LuckyNumber.EditorTools
             Debug.Log("[Lucky Number] Scène configurée. Lance le Play mode pour tester.", root);
         }
 
-        [MenuItem("Lucky Number/Remettre les valeurs de la fiche de game design")]
-        static void ResetConfig()
+        [MenuItem("Lucky Number/Remettre les valeurs et textes par défaut")]
+        static void ResetDefaults()
         {
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>(ConfigPath);
-            if (config == null)
+            var lines = AssetDatabase.LoadAssetAtPath<CroupierLines>(LinesPath);
+            if (config == null && lines == null)
             {
-                Debug.LogWarning($"[Lucky Number] {ConfigPath} introuvable. Utilise d'abord « Configurer la scène ».");
+                Debug.LogWarning("[Lucky Number] Aucune donnée trouvée. Utilise d'abord « Configurer la scène ».");
                 return;
             }
             if (!EditorUtility.DisplayDialog("Lucky Number",
-                    "Écraser toutes les valeurs de GameConfig avec celles de la fiche de game design ?", "Écraser", "Annuler"))
+                    "Écraser GameConfig, les répliques du Croupier et les symboles de la machine à sous " +
+                    "avec les valeurs et textes par défaut ?", "Écraser", "Annuler"))
                 return;
 
-            Undo.RecordObject(config, "Valeurs de la fiche de game design");
-            config.ApplyDesignDefaults();
-            EditorUtility.SetDirty(config);
+            if (config != null)
+            {
+                Undo.RecordObject(config, "Valeurs par défaut");
+                config.ApplyDesignDefaults();
+                EditorUtility.SetDirty(config);
+            }
+            if (lines != null)
+            {
+                Undo.RecordObject(lines, "Répliques par défaut");
+                lines.ApplyDefaults();
+                EditorUtility.SetDirty(lines);
+            }
             AssetDatabase.SaveAssets();
+
+            // Machines à sous de la scène ouverte : on remet les symboles par défaut du script.
+            foreach (var slot in UnityEngine.Object.FindObjectsByType<SlotMachineMiniGame>(FindObjectsInactive.Include))
+            {
+                var so = new SerializedObject(slot);
+                var symbols = so.FindProperty("symbols");
+                var defaults = SlotMachineMiniGame.DefaultSymbols;
+                symbols.arraySize = defaults.Length;
+                for (int i = 0; i < defaults.Length; i++)
+                    symbols.GetArrayElementAtIndex(i).stringValue = defaults[i];
+                so.ApplyModifiedProperties();
+                EditorSceneManager.MarkSceneDirty(slot.gameObject.scene);
+            }
+            Debug.Log("[Lucky Number] Valeurs et textes par défaut appliqués. Pense à sauvegarder la scène.");
         }
 
         static readonly Type[] MiniGameTypes =

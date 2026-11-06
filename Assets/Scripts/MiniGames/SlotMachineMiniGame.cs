@@ -13,12 +13,14 @@ namespace LuckyNumber
         const int ReelCount = 3;
 
         [Tooltip("Symboles d'un rouleau, dans l'ordre de défilement. Le premier doit être le 7.")]
-        [SerializeField] string[] symbols = { "7", "Cerise", "Cloche", "BAR", "Citron" };
+        [SerializeField] string[] symbols = (string[])DefaultSymbols.Clone();
+
+        public static readonly string[] DefaultSymbols = { "7", "Cherry", "Bell", "BAR", "Lemon" };
         [Tooltip("Symboles qui défilent par seconde. Plus c'est haut, plus c'est dur.")]
         [SerializeField] float symbolsPerSecond = 6f;
         [SerializeField] int sevensToWin = 2;
 
-        public override string DisplayName => "Machine à sous";
+        public override string DisplayName => "Slot Machine";
 
         public Phase CurrentPhase { get; private set; }
         /// <summary>Index du prochain rouleau à arrêter (3 = tous arrêtés).</summary>
@@ -78,7 +80,7 @@ namespace LuckyNumber
         {
             reelStyle ??= new GUIStyle(GUI.skin.box) { fontSize = 32, alignment = TextAnchor.MiddleCenter };
 
-            GUILayout.Label($"Arrête les rouleaux : au moins {sevensToWin} « 7 » pour gagner.");
+            GUILayout.Label($"Stop the reels: at least {sevensToWin} sevens to win.");
             GUILayout.BeginHorizontal();
             for (int i = 0; i < ReelCount; i++)
                 GUILayout.Box(SymbolAt(i), reelStyle, GUILayout.Height(110), GUILayout.ExpandWidth(true));
@@ -86,12 +88,12 @@ namespace LuckyNumber
 
             if (CurrentPhase == Phase.Spinning)
             {
-                if (GUILayout.Button($"Stop (rouleau {NextReel + 1})", GUILayout.Height(56))) StopReel();
+                if (GUILayout.Button($"Stop (reel {NextReel + 1})", GUILayout.Height(56))) StopReel();
                 return;
             }
 
-            GUILayout.Label($"{SevenCount} « 7 » : {(PlayerWon ? "Gagné !" : "Perdu…")}");
-            if (GUILayout.Button("Continuer", GUILayout.Height(48))) Continue();
+            GUILayout.Label($"{SevenCount} seven(s): {(PlayerWon ? "You win!" : "You lose…")}");
+            if (GUILayout.Button("Continue", GUILayout.Height(48))) Continue();
         }
     }
 }

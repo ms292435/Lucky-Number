@@ -14,7 +14,7 @@ namespace LuckyNumber
     /// <summary>Écrans spéciaux : tant que l'un d'eux est ouvert, le temps est en pause.</summary>
     public enum GameScreen { None, Shop, Scratch }
 
-    public enum CoinSide { Pile, Face }
+    public enum CoinSide { Heads, Tails }
 
     /// <summary>
     /// Cœur du jeu : compteur (qui sert aussi d'argent), comptage automatique,
@@ -282,7 +282,7 @@ namespace LuckyNumber
             if (State != GameState.AwaitingFinal) return;
 
             // Toujours un vrai 50/50, même pendant le Jour de chance.
-            CoinSide result = UnityEngine.Random.value < 0.5f ? CoinSide.Pile : CoinSide.Face;
+            CoinSide result = UnityEngine.Random.value < 0.5f ? CoinSide.Heads : CoinSide.Tails;
             bool won = result == choice;
             CoinFlipped?.Invoke(result, won);
 
