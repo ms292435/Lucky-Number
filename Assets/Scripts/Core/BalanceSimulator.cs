@@ -24,6 +24,7 @@ namespace LuckyNumber
         public class Rules
         {
             public int finalThreshold = 776;
+            public int interruptionGracePoints = 27;
             public float coinFlipLossPercent = 0.5f;
             public int ticketBasePrice = 20;
             public int ticketPriceIncrement = 1;
@@ -34,6 +35,7 @@ namespace LuckyNumber
             public static Rules From(GameConfig c) => new Rules
             {
                 finalThreshold = c.finalThreshold,
+                interruptionGracePoints = c.interruptionGracePoints,
                 coinFlipLossPercent = c.coinFlipLossPercent,
                 ticketBasePrice = c.ticketBasePrice,
                 ticketPriceIncrement = c.ticketPriceIncrement,
@@ -129,7 +131,7 @@ namespace LuckyNumber
             var upgrades = new UpgradeSystem(rules.upgrades);
             var visitedPrimes = new HashSet<int>();
             var r = new GameResult();
-            int counter = 0, tickets = 0, scratchCount = 0;
+            int counter = 0, tickets = 0, scratchCount = 0, totalEarned = 0;
             bool luckyDay = false;
 
             int Step() => Math.Max(1, (int)Math.Round(upgrades.Value(UpgradeType.Step)));
@@ -203,11 +205,17 @@ namespace LuckyNumber
                 float interval = Math.Max(0.05f, upgrades.Value(UpgradeType.Speed));
                 r.totalSeconds += interval;
                 r.countingSeconds += interval;
-                counter = Math.Min(counter + Step(), rules.finalThreshold);
-
-                if (NumberUtils.IsPrime(counter) && visitedPrimes.Add(counter)) tickets++;
-                if (counter % 7 == 0)
-                    counter = Math.Min(counter + (int)Math.Round(upgrades.Value(UpgradeType.LuckySeven)), rules.finalThreshold);
+                // Même règle que le jeu : chaque nombre franchi compte (tickets et multiples de 7).
+                int start = counter;
+                int target = Math.Min(counter + Step(), rules.finalThreshold);
+                int bonus = (int)Math.Round(upgrades.Value(UpgradeType.LuckySeven));
+                for (int n = start + 1; n <= target; n++)
+                {
+                    if (NumberUtils.IsPrime(n) && visitedPrimes.Add(n)) tickets++;
+                    if (bonus > 0 && n % 7 == 0) target = Math.Min(target + bonus, rules.finalThreshold);
+                }
+                totalEarned += target - start;
+                counter = target;
 
                 if (counter >= rules.finalThreshold)
                 {
@@ -219,7 +227,7 @@ namespace LuckyNumber
                 }
 
                 // Interruption
-                float chance = luckyDay ? 0f : upgrades.Value(UpgradeType.Focus);
+                float chance = luckyDay || totalEarned < rules.interruptionGracePoints ? 0f : upgrades.Value(UpgradeType.Focus);
                 if (rng.NextDouble() < chance)
                 {
                     r.interruptions++;

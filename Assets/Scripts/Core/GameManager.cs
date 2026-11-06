@@ -34,6 +34,10 @@ namespace LuckyNumber
 
         public int Counter { get; private set; }
         public int HighestReached { get; private set; }
+        /// <summary>Total des points gagnés en comptant depuis le début (les dépenses et pertes ne le font pas baisser).</summary>
+        public int TotalEarned { get; private set; }
+        /// <summary>Le Croupier ne peut interrompre qu'une fois ce total atteint.</summary>
+        public bool InterruptionsUnlocked => TotalEarned >= config.interruptionGracePoints;
         public GameState State { get; private set; }
         public bool LuckyDay { get; private set; }
 
@@ -51,10 +55,10 @@ namespace LuckyNumber
         public event Action<GameState> StateChanged;
         public event Action<GameScreen> ScreenChanged;
         public event Action<CroupierEvent> CroupierEventRaised;
-        public event Action<int> TicketGained;                 // nombre premier atteint
+        public event Action<int> TicketGained;                 // nombre premier franchi
         public event Action<bool> TicketScratched;             // gagnant ?
         public event Action<UpgradeType, int> UpgradeBought;   // type, nouveau niveau
-        public event Action<int> LuckySevenBonus;              // points gagnés
+        public event Action<int, int> LuckySevenBonus;         // multiple de 7 franchi, points gagnés
         public event Action<CoinSide, bool> CoinFlipped;       // côté tombé, gagné ?
         public event Action LuckyDayStarted;
         public event Action GameWon;
@@ -112,6 +116,7 @@ namespace LuckyNumber
             nextMilestone = 0;
             LuckyDay = false;
             HighestReached = 0;
+            TotalEarned = 0;
             SetCounter(0);
             SetState(GameState.Counting);
             RaiseCroupier(CroupierEvent.GameStart);
@@ -132,24 +137,27 @@ namespace LuckyNumber
         void CountOnce()
         {
             int threshold = config.finalThreshold;
-            SetCounter(Mathf.Min(Counter + StepSize, threshold));
+            int start = Counter;
+            int target = Mathf.Min(Counter + StepSize, threshold);
+            int bonus = Mathf.RoundToInt(Upgrades.Value(UpgradeType.LuckySeven));
 
-            // Ticket : uniquement sur le nombre où le compteur s'arrête.
-            if (Lottery.TryGrantTicket(Counter))
-                TicketGained?.Invoke(Counter);
-
-            // Sept porte-bonheur
-            if (Counter % 7 == 0)
+            // Chaque nombre franchi compte, même s'il est sauté par le pas ou par un bonus :
+            // nombre premier = ticket (une seule fois), multiple de 7 = bonus Sept porte-bonheur.
+            for (int n = start + 1; n <= target; n++)
             {
-                int bonus = Mathf.RoundToInt(Upgrades.Value(UpgradeType.LuckySeven));
-                if (bonus > 0)
+                if (Lottery.TryGrantTicket(n))
+                    TicketGained?.Invoke(n);
+
+                if (bonus > 0 && n % 7 == 0)
                 {
-                    int before = Counter;
-                    SetCounter(Mathf.Min(Counter + bonus, threshold));
-                    LuckySevenBonus?.Invoke(Counter - before);
+                    int newTarget = Mathf.Min(target + bonus, threshold);
+                    if (newTarget > target) LuckySevenBonus?.Invoke(n, newTarget - target);
+                    target = newTarget;
                 }
             }
 
+            TotalEarned += target - start;
+            SetCounter(target);
             CheckMilestones();
 
             if (Counter >= threshold)
@@ -160,7 +168,7 @@ namespace LuckyNumber
                 return;
             }
 
-            float chance = LuckyDay ? 0f : Upgrades.Value(UpgradeType.Focus);
+            float chance = LuckyDay || !InterruptionsUnlocked ? 0f : Upgrades.Value(UpgradeType.Focus);
             if (interruptions != null && UnityEngine.Random.value < chance)
                 interruptions.Trigger();
         }

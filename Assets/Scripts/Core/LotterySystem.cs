@@ -40,9 +40,5 @@ namespace LuckyNumber
             ScratchCount++;
             return Random.value < config.ticketWinChance;
         }
-
-        /// <summary>Nombres premiers déjà dépassés sur lesquels le compteur ne s'est jamais arrêté.</summary>
-        public int MissedPrimes(int highestReached) =>
-            Mathf.Max(0, NumberUtils.CountPrimesUpTo(highestReached) - visitedPrimes.Count);
     }
 }

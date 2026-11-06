@@ -82,7 +82,7 @@ namespace LuckyNumber
             if (game.LuckyDay) GUILayout.Label("★ Lucky day: no more interruptions");
 
             GUILayout.Space(16);
-            GUILayout.Label($"Lottery tickets: {game.Lottery.Tickets}   (primes missed: {game.Lottery.MissedPrimes(game.HighestReached)})");
+            GUILayout.Label($"Lottery tickets: {game.Lottery.Tickets}");
             GUI.enabled = game.CanOpenScreen && !game.IsPaused;
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Upgrades", GUILayout.Height(48))) game.OpenScreen(GameScreen.Shop);
