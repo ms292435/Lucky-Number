@@ -64,6 +64,7 @@ namespace LuckyNumber
         public event Action<CoinSide, bool> CoinFlipped;       // côté tombé, gagné ?
         public event Action LuckyDayStarted;
         public event Action GameWon;
+        public event Action NewGameStarted;                    // après la remise à zéro
 
         static readonly (int value, CroupierEvent evt)[] Milestones =
         {
@@ -124,6 +125,7 @@ namespace LuckyNumber
             TotalEarned = 0;
             SetCounter(0);
             SetState(GameState.Counting);
+            NewGameStarted?.Invoke();
             RaiseCroupier(CroupierEvent.GameStart);
         }
 

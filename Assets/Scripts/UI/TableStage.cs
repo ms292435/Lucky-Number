@@ -21,6 +21,8 @@ namespace LuckyNumber
         public bool Open { get; set; }
         /// <summary>True quand le gros plan est entièrement affiché.</summary>
         public bool FullyOpen => progress >= 1f;
+        /// <summary>True quand la scène normale est entièrement revenue (plus de zoom).</summary>
+        public bool FullyClosed => progress <= 0f;
 
         float progress;
 
