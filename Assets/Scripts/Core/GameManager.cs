@@ -43,7 +43,7 @@ namespace LuckyNumber
         public bool LuckyDay { get; private set; }
 
         public GameScreen CurrentScreen { get; private set; }
-        public bool IsPaused => CurrentScreen != GameScreen.None;
+        public bool IsPaused => CurrentScreen != GameScreen.None || holdTimer > 0f;
         /// <summary>Acheter et ouvrir un écran : impossible pendant un mini-jeu ou après la victoire.</summary>
         public bool CanShop => State == GameState.Counting || State == GameState.AwaitingFinal;
         public bool CanOpenScreen => CanShop;
@@ -74,6 +74,7 @@ namespace LuckyNumber
         };
 
         float countTimer;
+        float holdTimer;
         int nextMilestone;
 
         void Awake()
@@ -87,7 +88,7 @@ namespace LuckyNumber
 
             if (config == null)
             {
-                Debug.LogError("[GameManager] Aucun GameConfig assigné. Utilise le menu Lucky Number > Configurer la scène.", this);
+                Debug.LogError("[GameManager] Aucun GameConfig assigné. Utilise le menu Lucky Number > Reconstruire la scène (déjà fait) > 1. Configurer le jeu.", this);
                 enabled = false;
                 return;
             }
@@ -114,6 +115,8 @@ namespace LuckyNumber
             if (interruptions != null) interruptions.Cancel();
             InitSystems();
             countTimer = 0f;
+            holdTimer = 0f;
+            ScratchPending = false;
             SetScreen(GameScreen.None);
             nextMilestone = 0;
             LuckyDay = false;
@@ -124,8 +127,12 @@ namespace LuckyNumber
             RaiseCroupier(CroupierEvent.GameStart);
         }
 
+        /// <summary>Met le comptage en pause quelques secondes (le temps d'une animation, ex. la pièce).</summary>
+        public void HoldFor(float seconds) => holdTimer = Mathf.Max(holdTimer, seconds);
+
         void Update()
         {
+            if (holdTimer > 0f) holdTimer -= Time.deltaTime;
             if (State != GameState.Counting || IsPaused) return;
 
             countTimer += Time.deltaTime;
@@ -216,7 +223,12 @@ namespace LuckyNumber
             return true;
         }
 
-        public void CloseScreen() => SetScreen(GameScreen.None);
+        public void CloseScreen()
+        {
+            // Fermer avec un ticket pas fini de gratter : le résultat (déjà tiré) s'applique quand même.
+            if (ScratchPending) RevealScratch();
+            SetScreen(GameScreen.None);
+        }
 
         void SetScreen(GameScreen screen)
         {
@@ -251,12 +263,40 @@ namespace LuckyNumber
 
         // ---------- Tickets (écran Scratch) ----------
 
-        public bool TryScratchTicket()
+        /// <summary>Un ticket acheté mais pas encore entièrement gratté (résultat tiré, pas encore appliqué).</summary>
+        public bool ScratchPending { get; private set; }
+        bool pendingWin;
+
+        /// <summary>
+        /// Achète un ticket : paie et tire le résultat tout de suite (gagnant ou non), mais ne l'applique
+        /// qu'à RevealScratch(), quand le joueur a fini de gratter.
+        /// </summary>
+        public bool TryBuyScratch(out bool winning)
         {
-            if (CurrentScreen != GameScreen.Scratch || Lottery.Tickets <= 0) return false;
+            winning = false;
+            if (CurrentScreen != GameScreen.Scratch || ScratchPending || Lottery.Tickets <= 0) return false;
             if (!TrySpend(TicketPrice)) return false;
 
-            bool won = Lottery.Scratch();
+            pendingWin = Lottery.Scratch();
+            ScratchPending = true;
+            winning = pendingWin;
+            return true;
+        }
+
+        /// <summary>Achat et grattage en une fois (sans animation).</summary>
+        public bool TryScratchTicket()
+        {
+            if (!TryBuyScratch(out _)) return false;
+            RevealScratch();
+            return true;
+        }
+
+        /// <summary>Le ticket est entièrement gratté : applique le résultat (jackpot = direction 776).</summary>
+        public void RevealScratch()
+        {
+            if (!ScratchPending) return;
+            ScratchPending = false;
+            bool won = pendingWin;
             TicketScratched?.Invoke(won);
 
             if (won)
@@ -273,7 +313,6 @@ namespace LuckyNumber
             {
                 RaiseCroupier(CroupierEvent.TicketLost);
             }
-            return true;
         }
 
         // ---------- Fin de partie ----------

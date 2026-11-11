@@ -25,8 +25,8 @@ MonoBehaviour:
   trapPrice: 776
   upgrades:
   - type: 0
-    displayName: Bigger Steps
-    description: 'Each count adds more points: count by 2, then by 3...'
+    displayName: Bigger Payout
+    description: 'Each tick gives you more points: 2, then 3...'
     values:
     - 1
     - 2
@@ -36,7 +36,7 @@ MonoBehaviour:
     prices: 1b0000004d000000b100000015010000
   - type: 1
     displayName: Speed
-    description: Less time between two counts, so you count faster.
+    description: Less time between two ticks, so points come in faster.
     values:
     - 1
     - 0.8
@@ -46,8 +46,7 @@ MonoBehaviour:
     prices: 11000000390000007f000000e3000000
   - type: 2
     displayName: Focus
-    description: Lower chance that the Croupier stops you for a mini-game at each
-      count.
+    description: Lower chance that the Croupier stops you for a mini-game at each tick.
     values:
     - 0.04
     - 0.035
@@ -87,7 +86,7 @@ MonoBehaviour:
     prices: 2f000000610000009d000000
   - type: 6
     displayName: Lucky Sevens
-    description: Bonus points each time your count passes 7, 14, 21, 28...
+    description: Bonus points each time your score passes 7, 14, 21, 28...
     values:
     - 0
     - 1

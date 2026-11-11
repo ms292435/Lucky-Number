@@ -32,12 +32,11 @@ GOLD_DARK = hexc("8f6f23")
 CLEAR = (0, 0, 0, 0)
 
 
-def make_table():
-    W, H = 400, 176
-    cx, cy = W / 2 - 0.5, 78
-    rx, ry = 197, 74            # bord extérieur du plateau
-    rim_x, rim_y = 13, 9         # épaisseur du rebord en bois
-    depth = 16                   # épaisseur visible de la table (face avant)
+def make_table(W=400, H=176, ry=74, rim_x=13, rim_y=9, depth=16):
+    """Table ovale vue en perspective. Par défaut la grande table du décor ; plus petite pour le jeu de dés."""
+    cx, cy = W / 2 - 0.5, ry + 4
+    rx = W / 2 - 3               # bord extérieur du plateau
+    # rim_x, rim_y : épaisseur du rebord en bois ; depth : épaisseur visible de la table (face avant)
     px = [[CLEAR] * W for _ in range(H)]
 
     def inside(x, y, ax, ay):
@@ -178,6 +177,10 @@ def composite():
 
 if __name__ == "__main__":
     save("casino_table", *make_table())
+    # Petite table du jeu de dés (zone 320×120). Tapis : centre à 52 px du haut, rayons 147×41.
+    save("dice_table", *make_table(W=320, H=120, ry=48, rim_x=10, rim_y=7, depth=12))
+    # Gros plan de la table pendant les mini-jeux (scène 470×280). Tapis : centre à 128 px du haut, rayons 211×113.
+    save("table_closeup", *make_table(W=460, H=276, ry=124, rim_x=16, rim_y=11, depth=20))
     save("casino_background", *make_background())
     composite()
     print("ok")

@@ -15,7 +15,8 @@ MonoBehaviour:
   entries:
   - trigger: 0
     lines:
-    - 777? Nobody ever makes it.
+    - Welcome to my table. Reach 777... if you can.
+    - "A new player! Let's see how far your luck takes you."
   - trigger: 1
     lines:
     - Oh, still standing?
@@ -62,3 +63,11 @@ MonoBehaviour:
   - trigger: 15
     lines:
     - Half of it goes to me. Start again.
+  - trigger: 16
+    lines:
+    - Hold it! Unless you make it worth my while?
+    - A little tip, and I look away.
+  - trigger: 17
+    lines:
+    - Alright, as you wish.
+    - Suit yourself. Let's play.

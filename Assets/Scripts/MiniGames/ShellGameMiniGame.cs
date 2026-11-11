@@ -37,6 +37,17 @@ namespace LuckyNumber
         public float CupPosition(int cup) => cupPosition[cup];
         /// <summary>Décalage vertical pendant un échange (-1 à 1) : un gobelet passe devant, l'autre derrière.</summary>
         public float CupLift(int cup) => cupLift[cup];
+        public int CupTotal => CupCount;
+        /// <summary>Un échange de gobelets commence (pour le son).</summary>
+        public event System.Action SwapStarted;
+
+        /// <summary>Gobelet actuellement posé à cette place (0 gauche, 1 milieu, 2 droite).</summary>
+        public int CupAtSlot(int slot)
+        {
+            for (int cup = 0; cup < CupCount; cup++)
+                if (slotOfCup[cup] == slot) return cup;
+            return -1;
+        }
 
         protected override void OnBegin()
         {
@@ -85,6 +96,7 @@ namespace LuckyNumber
                 return;
             }
             swapsLeft--;
+            SwapStarted?.Invoke();
             swapA = Random.Range(0, CupCount);
             do swapB = Random.Range(0, CupCount);
             while (swapB == swapA);

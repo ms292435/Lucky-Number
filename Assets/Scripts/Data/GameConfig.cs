@@ -96,11 +96,11 @@ namespace LuckyNumber
         {
             return new List<UpgradeDefinition>
             {
-                new UpgradeDefinition(UpgradeType.Step, "Bigger Steps", "Each count adds more points: count by 2, then by 3...",
+                new UpgradeDefinition(UpgradeType.Step, "Bigger Payout", "Each tick gives you more points: 2, then 3...",
                     new[] { 1f, 2f, 3f, 4f, 5f }, new[] { 27, 77, 177, 277 }),
-                new UpgradeDefinition(UpgradeType.Speed, "Speed", "Less time between two counts, so you count faster.",
+                new UpgradeDefinition(UpgradeType.Speed, "Speed", "Less time between two ticks, so points come in faster.",
                     new[] { 1f, 0.8f, 0.65f, 0.5f, 0.4f }, new[] { 17, 57, 127, 227 }),
-                new UpgradeDefinition(UpgradeType.Focus, "Focus", "Lower chance that the Croupier stops you for a mini-game at each count.",
+                new UpgradeDefinition(UpgradeType.Focus, "Focus", "Lower chance that the Croupier stops you for a mini-game at each tick.",
                     new[] { 0.04f, 0.035f, 0.03f, 0.025f, 0.02f, 0.015f }, new[] { 27, 47, 87, 147, 217 }),
                 new UpgradeDefinition(UpgradeType.BadLoser, "Sore Loser", "When you lose a mini-game, you lose a smaller part of your points.",
                     new[] { 0.2f, 0.18f, 0.16f, 0.14f, 0.12f, 0.1f }, new[] { 17, 37, 67, 107, 167 }),
@@ -108,7 +108,7 @@ namespace LuckyNumber
                     new[] { 0f, 3f, 6f, 9f }, new[] { 37, 77, 137 }),
                 new UpgradeDefinition(UpgradeType.Bribe, "Bribe", "When the Croupier stops you, pay him points to skip the mini-game.",
                     new[] { 0f, 77f, 57f, 37f }, new[] { 47, 97, 157 }),
-                new UpgradeDefinition(UpgradeType.LuckySeven, "Lucky Sevens", "Bonus points each time your count passes 7, 14, 21, 28...",
+                new UpgradeDefinition(UpgradeType.LuckySeven, "Lucky Sevens", "Bonus points each time your score passes 7, 14, 21, 28...",
                     new[] { 0f, 1f, 2f, 3f }, new[] { 17, 47, 97 }),
             };
         }

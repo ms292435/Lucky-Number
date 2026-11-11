@@ -22,7 +22,7 @@ namespace LuckyNumber.EditorTools
         }
 
         /// <summary>Secours : force les réglages pixel art sur toutes les images d'Assets/Art.</summary>
-        [MenuItem("Lucky Number/Appliquer les réglages pixel art (Assets/Art)")]
+        [MenuItem("Lucky Number/Appliquer les réglages pixel art (Assets/Art)", false, 23)]
         static void ApplyToAll()
         {
             int count = 0;

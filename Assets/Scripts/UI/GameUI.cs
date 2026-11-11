@@ -1,59 +1,62 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace LuckyNumber
 {
     /// <summary>
-    /// Interface principale : bandeau (compteur), widget des tickets, messages,
-    /// et ouverture / fermeture des fenêtres selon l'état du jeu.
-    /// Les lignes d'amélioration, le Croupier et la bulle ont leurs propres scripts.
-    /// Toutes les références sont optionnelles : une fenêtre absente est simplement ignorée.
+    /// Interface principale. À chaque image, décide :
+    /// - scène normale ou gros plan sur la table (TableStage) ;
+    /// - le titre et le texte affichés sur le tapis ;
+    /// - les boutons du bandeau d'actions (ActionBar).
+    /// Gros plan pendant : choix Play / Bribe, mini-jeu, tickets, pile ou face (avec animation de la pièce), victoire.
+    /// Les mini-jeux fournissent leurs propres boutons (IActionProvider).
+    /// Textes en majuscules : la police pixel n'a pas de minuscules.
     /// </summary>
     public class GameUI : MonoBehaviour
     {
-        [Header("Bandeau")]
+        [Header("Bandeau du haut")]
         public Text counterText;
+        [Tooltip("{0} = compteur, {1} = objectif. Accepte le texte enrichi (<size>, <color>).")]
+        public string counterFormat = "{0:000} / {1}";
 
-        [Header("Tickets (scène principale)")]
-        public Text ticketCountText;
-        public Button openTicketsButton;
+        [Header("Tickets (scène normale)")]
+        [Tooltip("Ticket doré cliquable dans la scène : ouvre les tickets à gratter.")]
+        public Button ticketsButton;
+        public Text ticketsCountText;
 
-        [Header("Message temporaire (jackpot, pièce…)")]
+        [Header("Boutons sur la table et gros plan")]
+        public ActionBar actionBar;
+        [Tooltip("Boutons dans la boîte de dialogue (offre de pot-de-vin, scène normale). Vide = tout sur la table.")]
+        public ActionBar choiceBar;
+        public TableStage stage;
+        public Text tableTitle;
+        public Text tableInfo;
+
+        [Header("Objets posés sur le tapis")]
+        public Image coinImage;
+        public Sprite headsSprite;
+        public Sprite tailsSprite;
+        public Image ticketImage;
+        [Tooltip("Ticket à gratter avec la pièce (remplace le simple bouton Scratch).")]
+        public ScratchTicketView scratchView;
+        [Tooltip("Durée de l'animation de la pièce (le comptage attend).")]
+        public float coinFlipDuration = 1.6f;
+
+        [Header("Message temporaire (jackpot, jour de chance…)")]
         public Text messageText;
         public float messageDuration = 3f;
 
-        [Header("Fenêtre : interruption du Croupier")]
-        public GameObject interruptionWindow;
-        public Text interruptionTitle;
-        public Text interruptionInfo;
-        public Button playButton;
-        public Button bribeButton;
-        public Text bribeText;
-
-        [Header("Fenêtre : mini-jeu en cours")]
-        public GameObject miniGameWindow;
-        public Text miniGameTitle;
-
-        [Header("Fenêtre : tickets (temps en pause)")]
-        public GameObject ticketsWindow;
-        public Text ticketsInfo;
-        public Button scratchButton;
-        public Button closeTicketsButton;
-
-        [Header("Fenêtre : pile ou face à 776")]
-        public GameObject finalWindow;
-        public Text finalInfo;
-        public Button headsButton;
-        public Button tailsButton;
-        public Button trapButton;
-        public Text trapText;
-
-        [Header("Fenêtre : victoire")]
-        public GameObject winWindow;
-        public Button playAgainButton;
-
         GameManager game;
+        readonly List<ActionSpec> actions = new List<ActionSpec>();
+        static readonly List<ActionSpec> NoActions = new List<ActionSpec>();
+        readonly List<IActionProvider> providers = new List<IActionProvider>();
         float messageLeft;
+
+        // Animation de la pièce (après FlipCoin).
+        float coinTimer;
+        CoinSide coinResult;
+        bool coinWon;
 
         void Start()
         {
@@ -65,26 +68,21 @@ namespace LuckyNumber
                 return;
             }
 
-            Bind(openTicketsButton, () => game.OpenScreen(GameScreen.Scratch));
-            Bind(closeTicketsButton, game.CloseScreen);
-            Bind(scratchButton, () => game.TryScratchTicket());
-            Bind(playButton, () => game.Interruptions.Play());
-            Bind(bribeButton, () => game.Interruptions.PayBribe());
-            Bind(headsButton, () => game.FlipCoin(CoinSide.Heads));
-            Bind(tailsButton, () => game.FlipCoin(CoinSide.Tails));
-            Bind(trapButton, () => game.TryBuyTrap());
-            Bind(playAgainButton, game.StartNewGame);
+            GetComponentsInChildren(true, providers);
+            if (ticketsButton != null)
+                ticketsButton.onClick.AddListener(() =>
+                {
+                    SoundManager.Play(Sfx.ButtonClick);
+                    game.OpenScreen(GameScreen.Scratch);
+                });
 
-            game.TicketScratched += won => ShowMessage(won ? "JACKPOT! Straight to 776." : "No luck this time.");
-            game.CoinFlipped += (side, won) => ShowMessage($"{side}! {(won ? "You win!" : "You lose half your points.")}");
-            game.LuckyDayStarted += () => ShowMessage("Today is your lucky day!");
+            game.TicketScratched += won => { if (won) ShowMessage("JACKPOT! STRAIGHT TO 776."); }; // perdu : le ticket suffit, pas de message
+            game.LuckyDayStarted += () => ShowMessage("TODAY IS YOUR LUCKY DAY!");
+            game.CoinFlipped += OnCoinFlipped;
 
             if (messageText != null) messageText.text = "";
-        }
-
-        static void Bind(Button button, UnityEngine.Events.UnityAction action)
-        {
-            if (button != null) button.onClick.AddListener(action);
+            SetVisible(coinImage, false);
+            SetVisible(ticketImage, false);
         }
 
         public void ShowMessage(string text)
@@ -94,12 +92,17 @@ namespace LuckyNumber
             messageLeft = messageDuration;
         }
 
+        void OnCoinFlipped(CoinSide side, bool won)
+        {
+            coinResult = side;
+            coinWon = won;
+            coinTimer = coinFlipDuration;
+            game.HoldFor(coinFlipDuration); // le comptage attend la fin de l'animation
+        }
+
         void Update()
         {
-            // Bandeau et tickets
-            if (counterText != null) counterText.text = $"{game.Counter:000} / {game.Config.target}";
-            if (ticketCountText != null) ticketCountText.text = $"x{game.Lottery.Tickets}";
-            if (openTicketsButton != null) openTicketsButton.interactable = game.CanOpenScreen && !game.IsPaused;
+            if (counterText != null) counterText.text = string.Format(counterFormat, game.Counter, game.Config.target);
 
             if (messageLeft > 0f)
             {
@@ -107,55 +110,130 @@ namespace LuckyNumber
                 if (messageLeft <= 0f && messageText != null) messageText.text = "";
             }
 
-            // Fenêtres
+            actions.Clear();
+            string title = "", info = "";
+            bool closeup = true, showCoin = false, showTicket = false, dialogueChoices = false;
             var interruptions = game.Interruptions;
-            bool interrupted = game.State == GameState.Interrupted && interruptions != null && interruptions.IsActive;
-            bool choosing = interrupted && interruptions.AwaitingChoice;
 
-            SetActive(interruptionWindow, choosing);
-            SetActive(miniGameWindow, interrupted && !choosing);
-            SetActive(ticketsWindow, game.CurrentScreen == GameScreen.Scratch);
-            SetActive(finalWindow, game.State == GameState.AwaitingFinal && game.CurrentScreen == GameScreen.None);
-            SetActive(winWindow, game.State == GameState.Won);
-
-            if (choosing) UpdateInterruption(interruptions);
-            if (interrupted && !choosing && miniGameTitle != null) miniGameTitle.text = interruptions.Current.DisplayName;
-            if (game.CurrentScreen == GameScreen.Scratch) UpdateTickets();
-            if (game.State == GameState.AwaitingFinal) UpdateFinal();
-        }
-
-        void UpdateInterruption(InterruptionSystem interruptions)
-        {
-            if (interruptionTitle != null) interruptionTitle.text = interruptions.Current.DisplayName;
-            if (interruptionInfo != null)
-                interruptionInfo.text = $"Lose and you lose {game.Upgrades.Value(UpgradeType.BadLoser) * 100f:0}% of your points.";
-            if (bribeButton != null)
+            if (coinTimer > 0f)
             {
-                SetActive(bribeButton.gameObject, interruptions.BribeUnlocked);
-                bribeButton.interactable = interruptions.CanBribe;
+                // Pile ou face en cours : la pièce tourne, puis le résultat s'affiche.
+                coinTimer -= Time.deltaTime;
+                showCoin = true;
+                bool spinning = coinTimer > coinFlipDuration * 0.4f;
+                AnimateCoin(spinning);
+                title = spinning ? "THE COIN IS SPINNING..." : $"{(coinResult == CoinSide.Heads ? "HEADS" : "TAILS")}!";
+                info = spinning ? "" : coinWon ? "YOU WIN THE TOSS!" : $"YOU LOSE {game.Config.coinFlipLossPercent * 100f:0}% OF YOUR POINTS.";
             }
-            if (bribeText != null) bribeText.text = $"Bribe ({interruptions.BribeCost})";
+            else if (game.State == GameState.Won)
+            {
+                title = $"{game.Config.target}! VICTORY!";
+                info = "THE CROUPIER LOST THE COIN FLIP.";
+                actions.Add(new ActionSpec("PLAY AGAIN", game.StartNewGame));
+            }
+            else if (game.State == GameState.Interrupted && interruptions != null && interruptions.IsActive)
+            {
+                var mini = interruptions.Current;
+                if (interruptions.Phase == InterruptionPhase.BribeOffer && choiceBar != null)
+                {
+                    // Le Croupier tend la main dans la scène normale ; les choix sont dans la boîte de dialogue.
+                    closeup = false;
+                    dialogueChoices = true;
+                    actions.Add(new ActionSpec($"BRIBE ({interruptions.BribeCost})", interruptions.PayBribe, interruptions.CanBribe));
+                    actions.Add(new ActionSpec("NO", interruptions.RefuseBribe));
+                }
+                else if (interruptions.AwaitingChoice)
+                {
+                    title = mini.DisplayName.ToUpperInvariant();
+                    info = $"LOSE AND YOU LOSE {game.Upgrades.Value(UpgradeType.BadLoser) * 100f:0}% OF YOUR POINTS.";
+                    if (interruptions.Phase == InterruptionPhase.BribeOffer)   // pas de boîte de choix : tout sur la table
+                    {
+                        actions.Add(new ActionSpec($"BRIBE ({interruptions.BribeCost})", interruptions.PayBribe, interruptions.CanBribe));
+                        actions.Add(new ActionSpec("NO", interruptions.RefuseBribe));
+                    }
+                    else actions.Add(new ActionSpec("PLAY", interruptions.Play));
+                }
+                else
+                {
+                    foreach (var p in providers)
+                        if (p.MiniGame == mini) { p.CollectActions(actions); break; }
+                }
+            }
+            else if (game.CurrentScreen == GameScreen.Scratch && scratchView != null)
+            {
+                // Ticket à gratter : il occupe la table et fournit ses boutons.
+                scratchView.CollectActions(actions);
+            }
+            else if (game.CurrentScreen == GameScreen.Scratch)
+            {
+                int price = game.TicketPrice;
+                showTicket = true;
+                title = "LOTTERY TICKETS";
+                info = $"TICKETS: {game.Lottery.Tickets}  -  COST: {price}  -  CHANCE: {game.Config.ticketWinChance * 100f:0.#}%";
+                actions.Add(new ActionSpec($"SCRATCH ({price})", () => game.TryScratchTicket(), game.Lottery.Tickets > 0 && game.CanAfford(price)));
+                actions.Add(new ActionSpec("CLOSE", game.CloseScreen));
+            }
+            else if (game.State == GameState.AwaitingFinal)
+            {
+                showCoin = true;
+                AnimateCoin(spinning: false, idle: true);
+                title = $"{game.Config.finalThreshold}! HEADS OR TAILS";
+                info = $"WIN TO REACH {game.Config.target}. LOSE AND YOU LOSE {game.Config.coinFlipLossPercent * 100f:0}%.";
+                actions.Add(new ActionSpec("HEADS", () => game.FlipCoin(CoinSide.Heads)));
+                actions.Add(new ActionSpec("TAILS", () => game.FlipCoin(CoinSide.Tails)));
+                actions.Add(new ActionSpec($"{game.Config.trapName} ({game.Config.trapPrice})", () => game.TryBuyTrap(), game.CanBuyTrap));
+            }
+            else
+            {
+                // Scène normale : le comptage continue ; les tickets s'ouvrent en cliquant le ticket doré.
+                closeup = false;
+                if (actionBar == null || ticketsButton == null)   // ancienne disposition : bouton dans le bandeau
+                    actions.Add(new ActionSpec($"TICKETS ({game.Lottery.Tickets})", () => game.OpenScreen(GameScreen.Scratch), game.CanOpenScreen));
+            }
+
+            if (ticketsButton != null) ticketsButton.interactable = !closeup && game.CanOpenScreen;
+            if (ticketsCountText != null) ticketsCountText.text = $"X{game.Lottery.Tickets}";
+
+            if (stage != null) stage.Open = closeup;
+            if (tableTitle != null) tableTitle.text = title;
+            if (tableInfo != null) tableInfo.text = info;
+            SetVisible(coinImage, showCoin);
+            SetVisible(ticketImage, showTicket);
+
+            // Pas de boutons tant que le zoom n'est pas terminé (évite les clics pendant la transition).
+            if (stage != null && closeup && !stage.FullyOpen) actions.Clear();
+            if (choiceBar != null) choiceBar.Show(dialogueChoices ? actions : NoActions);
+            if (actionBar != null) actionBar.Show(dialogueChoices ? NoActions : actions);
         }
 
-        void UpdateTickets()
+        /// <summary>La pièce tourne sur elle-même (aplatie / retournée) puis montre le côté tombé.</summary>
+        void AnimateCoin(bool spinning, bool idle = false)
         {
-            int price = game.TicketPrice;
-            if (ticketsInfo != null)
-                ticketsInfo.text = $"Tickets: {game.Lottery.Tickets}\nCost: {price} pts\nChance: {game.Config.ticketWinChance * 100f:0.#}%";
-            if (scratchButton != null) scratchButton.interactable = game.Lottery.Tickets > 0 && game.CanAfford(price);
+            if (coinImage == null) return;
+            var rt = coinImage.rectTransform;
+            if (idle)
+            {
+                coinImage.sprite = headsSprite;
+                rt.localScale = Vector3.one;
+                return;
+            }
+            if (spinning)
+            {
+                float phase = Time.time * 14f;
+                float sx = Mathf.Cos(phase);
+                coinImage.sprite = sx >= 0f ? headsSprite : tailsSprite;
+                rt.localScale = new Vector3(Mathf.Max(0.08f, Mathf.Abs(sx)), 1f, 1f);
+            }
+            else
+            {
+                coinImage.sprite = coinResult == CoinSide.Heads ? headsSprite : tailsSprite;
+                rt.localScale = Vector3.one;
+            }
         }
 
-        void UpdateFinal()
+        static void SetVisible(Component c, bool visible)
         {
-            if (finalInfo != null)
-                finalInfo.text = $"Win to reach {game.Config.target}.\nLose and you lose {game.Config.coinFlipLossPercent * 100f:0}%.";
-            if (trapText != null) trapText.text = $"{game.Config.trapName} ({game.Config.trapPrice})";
-            if (trapButton != null) trapButton.interactable = game.CanBuyTrap;
-        }
-
-        static void SetActive(GameObject go, bool active)
-        {
-            if (go != null && go.activeSelf != active) go.SetActive(active);
+            if (c != null && c.gameObject.activeSelf != visible) c.gameObject.SetActive(visible);
         }
     }
 }

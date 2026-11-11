@@ -21,7 +21,9 @@ namespace LuckyNumber
         TrapBought,
         CoinFlipStart,
         CoinFlipWon,
-        CoinFlipLost
+        CoinFlipLost,
+        BribeOffer,     // ajoutés à la fin : l'asset stocke les déclencheurs par numéro
+        BribeRefused
     }
 
     /// <summary>
@@ -56,7 +58,7 @@ namespace LuckyNumber
         {
             entries = new List<Entry>
             {
-                E(CroupierEvent.GameStart, "777? Nobody ever makes it."),
+                E(CroupierEvent.GameStart, "Welcome to my table. Reach 777... if you can.", "A new player! Let's see how far your luck takes you."),
                 E(CroupierEvent.Milestone100, "Oh, still standing?"),
                 E(CroupierEvent.Milestone300, "Hmm. Not bad, for a beginner."),
                 E(CroupierEvent.Milestone500, "You're starting to annoy me."),
@@ -64,6 +66,8 @@ namespace LuckyNumber
                 E(CroupierEvent.MiniGameStart, "Fancy a little game? You don't get a choice.", "Hold it! Let's play."),
                 E(CroupierEvent.PlayerWonMiniGame, "Beginner's luck."),
                 E(CroupierEvent.PlayerLostMiniGame, "Thanks for the points!"),
+                E(CroupierEvent.BribeOffer, "Hold it! Unless you make it worth my while?", "A little tip, and I look away."),
+                E(CroupierEvent.BribeRefused, "Alright, as you wish.", "Suit yourself. Let's play."),
                 E(CroupierEvent.BribePaid, "We can always come to an arrangement."),
                 E(CroupierEvent.TicketLost, "Another one?"),
                 E(CroupierEvent.TicketWon, "Jackpot… Straight to 776. But I'm the one flipping the coin."),

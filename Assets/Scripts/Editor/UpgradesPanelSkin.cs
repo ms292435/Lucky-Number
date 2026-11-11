@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace LuckyNumber.EditorTools
 {
     /// <summary>
-    /// Menu « Lucky Number > Habiller le panneau des améliorations (casino) » : applique au panneau existant
+    /// Menu « Lucky Number > Reconstruire la scène (déjà fait) > 4. Habiller le panneau des améliorations » : applique au panneau existant
     /// les sprites de Assets/Art/UI/Upgrades (générés par Tools/ui/make_upgrade_ui.py), la police pixel Solidus,
     /// les icônes Pixel Jackpot et la disposition de l'aperçu Tools/ui/apercu_ameliorations.png.
     /// Peut être relancé sans risque.
@@ -42,14 +42,14 @@ namespace LuckyNumber.EditorTools
             public Sprite frame, plate, signA, signB, slot, gold, hover, pressed, dark, max, pipOn, pipOff;
         }
 
-        [MenuItem("Lucky Number/Habiller le panneau des améliorations (casino)")]
+        [MenuItem("Lucky Number/Reconstruire la scène (déjà fait)/4. Habiller le panneau des améliorations", false, 103)]
         static void Skin()
         {
             var ui = Object.FindAnyObjectByType<GameUI>(FindObjectsInactive.Include);
             var panel = ui != null ? ui.transform.Find("UpgradesPanel") as RectTransform : null;
             if (panel == null)
             {
-                EditorUtility.DisplayDialog("Lucky Number", "Utilise d'abord « Lucky Number > Créer l'interface ».", "OK");
+                EditorUtility.DisplayDialog("Lucky Number", "Utilise d'abord « Lucky Number > Reconstruire la scène (déjà fait) > 2. Créer l'interface de base ».", "OK");
                 return;
             }
 
@@ -197,6 +197,95 @@ namespace LuckyNumber.EditorTools
             EditorUtility.SetDirty(row);
         }
 
+        // ---------- Bannière du haut ----------
+
+        const string BannerFolder = "Assets/Art/UI/Banner";
+
+        /// <summary>
+        /// Menu « Lucky Number > Reconstruire la scène (déjà fait) > 5. Habiller la bannière » : velours et liserés or, compteur dans un écran
+        /// à cadre doré (police Solidus), rangée de mini-cartes, titre du jeu à droite.
+        /// Sprites générés par Tools/ui/make_banner.py. Peut être relancé sans risque.
+        /// </summary>
+        [MenuItem("Lucky Number/Reconstruire la scène (déjà fait)/5. Habiller la bannière", false, 104)]
+        static void SkinBanner()
+        {
+            var ui = Object.FindAnyObjectByType<GameUI>(FindObjectsInactive.Include);
+            var banner = ui != null ? ui.transform.Find("Banner") as RectTransform : null;
+            if (banner == null)
+            {
+                EditorUtility.DisplayDialog("Lucky Number", "Utilise d'abord « Lucky Number > Reconstruire la scène (déjà fait) > 2. Créer l'interface de base ».", "OK");
+                return;
+            }
+
+            var font = LoadPixelFont(FontPath);
+            var bgSprite = LoadSpriteAt($"{BannerFolder}/banner_bg.png");
+            var plateSprite = LoadSpriteAt($"{BannerFolder}/counter_plate.png", border: 4);
+            var suitsSprite = LoadSpriteAt($"{BannerFolder}/suits_strip.png");
+            if (font == null || bgSprite == null || plateSprite == null)
+            {
+                EditorUtility.DisplayDialog("Lucky Number", "Police ou sprites introuvables (Assets/Art/Fonts, Assets/Art/UI/Banner).", "OK");
+                return;
+            }
+
+            GameUIBuilder.InitStyle();
+            Undo.RegisterFullObjectHierarchyUndo(banner.gameObject, "Habiller la bannière");
+            Undo.RecordObject(ui, "Habiller la bannière");
+
+            // Fond : velours et liserés or, étiré sur toute la largeur.
+            var bg = banner.Find("BannerBackground");
+            if (bg != null)
+            {
+                var label = bg.Find("PlaceholderLabel");
+                if (label != null) Object.DestroyImmediate(label.gameObject);
+                SetSprite(bg.GetComponent<Image>(), bgSprite, sliced: false);
+            }
+
+            // Écran du compteur, juste derrière le texte.
+            var counter = banner.Find("Counter")?.GetComponent<Text>();
+            var plate = FindOrCreate(banner, "CounterPlate");
+            plate.SetSiblingIndex(bg != null ? bg.GetSiblingIndex() + 1 : 0);
+            GameUIBuilder.Place(plate, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(8, 0), new Vector2(96, 30));
+            var plateImage = GetOrAdd<Image>(plate);
+            SetSprite(plateImage, plateSprite, sliced: true);
+            plateImage.raycastTarget = false;
+            if (counter != null)
+            {
+                counter.transform.SetSiblingIndex(plate.GetSiblingIndex() + 1);
+                GameUIBuilder.Place(counter.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(17, 0), new Vector2(84, 30));
+                Style(counter, font, TitleSize, Gold, TextAnchor.MiddleLeft);
+                counter.supportRichText = true;
+                SetShadow(counter);
+                // Nombre en grand (14), « / 777 » en petit (7) et en ivoire.
+                ui.counterFormat = "{0:000}<size=7><color=#ECE4CF> / {1}</color></size>";
+                EditorUtility.SetDirty(ui);
+            }
+
+            // Rangée de mini-cartes.
+            var suits = banner.Find("Suits");
+            if (suits != null && suitsSprite != null)
+            {
+                var label = suits.Find("PlaceholderLabel");
+                if (label != null) Object.DestroyImmediate(label.gameObject);
+                var suitsImage = suits.GetComponent<Image>();
+                SetSprite(suitsImage, suitsSprite, sliced: false);
+                suitsImage.SetNativeSize();
+            }
+
+            // Titre du jeu à droite (au-dessus du panneau des améliorations).
+            var title = FindOrCreate(banner, "GameTitle");
+            title.SetAsLastSibling();
+            GameUIBuilder.Place(title, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-6, 0), new Vector2(160, 20));
+            var titleText = GetOrAdd<Text>(title);
+            Style(titleText, font, TitleSize, Gold, TextAnchor.MiddleRight);
+            titleText.text = "LUCKY NUMBER";
+            titleText.raycastTarget = false;
+            SetShadow(titleText);
+
+            EditorSceneManager.MarkSceneDirty(banner.gameObject.scene);
+            Selection.activeGameObject = banner.gameObject;
+            Debug.Log("[Lucky Number] Bannière habillée. Pense à sauvegarder la scène.");
+        }
+
         /// <summary>Bulle d'explication (150×76) : nom, description, niveau et prix. Au premier plan, ne bloque pas les clics.</summary>
         static void BuildTooltip(Transform canvasRoot, Font font, Sprites s)
         {
@@ -284,7 +373,7 @@ namespace LuckyNumber.EditorTools
         }
 
         /// <summary>Police pixel : rendu sans anticrénelage, pour des lettres nettes.</summary>
-        static Font LoadPixelFont(string path)
+        internal static Font LoadPixelFont(string path)
         {
             if (AssetImporter.GetAtPath(path) is TrueTypeFontImporter importer
                 && importer.fontRenderingMode != FontRenderingMode.HintedRaster)
@@ -296,9 +385,10 @@ namespace LuckyNumber.EditorTools
         }
 
         /// <summary>Charge un sprite du panneau et règle ses bords 9-slice si demandé.</summary>
-        static Sprite LoadSprite(string name, int border = 0)
+        static Sprite LoadSprite(string name, int border = 0) => LoadSpriteAt($"{UiFolder}/{name}.png", border);
+
+        static Sprite LoadSpriteAt(string path, int border = 0)
         {
-            string path = $"{UiFolder}/{name}.png";
             if (AssetImporter.GetAtPath(path) is TextureImporter importer)
             {
                 var wanted = new Vector4(border, border, border, border);

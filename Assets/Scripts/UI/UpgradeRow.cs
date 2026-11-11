@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
@@ -11,7 +10,7 @@ namespace LuckyNumber
     /// Une ligne du panneau des améliorations. Se met à jour toute seule à partir du GameManager.
     /// Le visuel (fond, icône, bouton) se change librement : seules les références comptent.
     /// Options : niveau en petites lumières, sprite « MAX » au maximum, prix qui pulse quand on peut acheter,
-    /// ligne qui rebondit à l'achat.
+    /// bouton du prix qui rebondit à l'achat.
     /// </summary>
     public class UpgradeRow : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
@@ -50,7 +49,6 @@ namespace LuckyNumber
         GameManager game;
         readonly List<Image> pips = new List<Image>();
         bool maxedApplied;
-        Coroutine pop;
 
         void Start()
         {
@@ -119,6 +117,12 @@ namespace LuckyNumber
 
                 float scale = 1f;
                 if (pulseWhenAffordable && canBuy) scale += pulseAmount * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f));
+                // Rebond d'achat : seulement sur le bouton du prix, pas sur toute la ligne.
+                if (popTimer > 0f)
+                {
+                    popTimer -= Time.unscaledDeltaTime;
+                    scale += PopAmount * Mathf.Sin(Mathf.Clamp01(1f - popTimer / PopDuration) * Mathf.PI);
+                }
                 buyButton.transform.localScale = new Vector3(scale, scale, 1f);
             }
         }
@@ -132,24 +136,14 @@ namespace LuckyNumber
             buyButton.image.sprite = maxedSprite;
         }
 
+        const float PopDuration = 0.25f, PopAmount = 0.2f;
+        float popTimer;
+
         void OnUpgradeBought(UpgradeType bought, int level)
         {
-            if (bought != type || !popOnPurchase || !isActiveAndEnabled) return;
-            if (pop != null) StopCoroutine(pop);
-            pop = StartCoroutine(Pop());
-        }
-
-        IEnumerator Pop()
-        {
-            const float duration = 0.25f;
-            for (float t = 0f; t < duration; t += Time.unscaledDeltaTime)
-            {
-                float s = 1f + 0.08f * Mathf.Sin(t / duration * Mathf.PI);
-                transform.localScale = new Vector3(s, s, 1f);
-                yield return null;
-            }
-            transform.localScale = Vector3.one;
-            pop = null;
+            if (bought != type || !popOnPurchase) return;
+            popTimer = PopDuration;
+            transform.localScale = Vector3.one; // au cas où l'ancienne version avait laissé la ligne agrandie
         }
     }
 
@@ -176,7 +170,7 @@ namespace LuckyNumber
             switch (type)
             {
                 case UpgradeType.Step:
-                    return maxed ? $"+{Num(now)} PER COUNT" : $"+{Num(now)} > +{Num(next)} PER COUNT";
+                    return maxed ? $"+{Num(now)} PER TICK" : $"+{Num(now)} > +{Num(next)} PER TICK";
                 case UpgradeType.Speed:
                     return maxed ? $"EVERY {Num(now)}S" : $"EVERY {Num(now)}S > {Num(next)}S";
                 case UpgradeType.Focus:

@@ -25,6 +25,8 @@ namespace LuckyNumber
         [SerializeField] Sprite normalPose;
         [Tooltip("Pose pendant une interruption (main tendue pour dire d'arrêter de compter).")]
         [SerializeField] Sprite interruptPose;
+        [Tooltip("Pose quand il propose le pot-de-vin (main tendue).")]
+        [SerializeField] Sprite bribePose;
         [SerializeField] List<EventPose> eventPoses = new List<EventPose>();
 
         GameManager game;
@@ -34,6 +36,8 @@ namespace LuckyNumber
         void Awake()
         {
             if (image == null) image = GetComponent<Image>();
+            // Pose normale non renseignée : on garde l'image posée dans la scène, pour y revenir après les autres poses.
+            if (normalPose == null && image != null) normalPose = image.sprite;
         }
 
         void Start()
@@ -64,7 +68,9 @@ namespace LuckyNumber
             if (timedPoseLeft > 0f) timedPoseLeft -= Time.deltaTime;
 
             Sprite wanted = normalPose;
-            if (timedPoseLeft > 0f && timedPose != null) wanted = timedPose;
+            var interruptions = game.Interruptions;
+            if (bribePose != null && interruptions != null && interruptions.Phase == InterruptionPhase.BribeOffer) wanted = bribePose;
+            else if (timedPoseLeft > 0f && timedPose != null) wanted = timedPose;
             else if (game.State == GameState.Interrupted && interruptPose != null) wanted = interruptPose;
 
             // Tant qu'aucun sprite n'est assigné, on garde le rectangle provisoire.

@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace LuckyNumber.EditorTools
 {
     /// <summary>
-    /// Menu « Lucky Number > Créer l'interface » : construit l'écran de jeu d'après le croquis
+    /// Menu « Lucky Number > Reconstruire la scène (déjà fait) > 2. Créer l'interface de base » : construit l'écran de jeu d'après le croquis
     /// (bandeau, améliorations à droite, scène centrale, fenêtres), avec des rectangles provisoires
     /// étiquetés « nom + taille conseillée » à remplacer par les sprites.
     /// Résolution de référence : 640×360 (pixel art, agrandi ×3 en 1920×1080).
@@ -36,13 +36,13 @@ namespace LuckyNumber.EditorTools
             uiLayer = LayerMask.NameToLayer("UI");
         }
 
-        [MenuItem("Lucky Number/Créer l'interface")]
+        [MenuItem("Lucky Number/Reconstruire la scène (déjà fait)/2. Créer l'interface de base", false, 101)]
         static void Build()
         {
             var game = Object.FindAnyObjectByType<GameManager>();
             if (game == null)
             {
-                EditorUtility.DisplayDialog("Lucky Number", "Utilise d'abord « Lucky Number > Configurer la scène ».", "OK");
+                EditorUtility.DisplayDialog("Lucky Number", "Utilise d'abord « Lucky Number > Reconstruire la scène (déjà fait) > 1. Configurer le jeu ».", "OK");
                 return;
             }
 
@@ -122,7 +122,7 @@ namespace LuckyNumber.EditorTools
             var counter = Label(banner, "Counter", "000 / 777", 24, TextAnchor.MiddleLeft, Color.white);
             Place(counter.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12, 0), new Vector2(160, 32));
             Placeholder(banner, "Suits", "Card suits row  200×28", PropColor,
-                anchor: new Vector2(0.5f, 0.5f), pivot: new Vector2(0.5f, 0.5f), pos: new Vector2(40, 0), size: new Vector2(200, 28));
+                anchor: new Vector2(0.5f, 0.5f), pivot: new Vector2(0.5f, 0.5f), pos: new Vector2(-31, 0), size: new Vector2(200, 28)); // centrée entre le compteur et le panneau
 
             // ---------- Améliorations ----------
             var upgrades = Node("UpgradesPanel", root);
@@ -177,30 +177,30 @@ namespace LuckyNumber.EditorTools
 
             // ---------- Câblage de GameUI ----------
             var so = new SerializedObject(ui);
-            so.FindProperty("counterText").objectReferenceValue = counter;
-            so.FindProperty("ticketCountText").objectReferenceValue = ticketCount;
-            so.FindProperty("openTicketsButton").objectReferenceValue = ticketsButton;
-            so.FindProperty("messageText").objectReferenceValue = message;
-            so.FindProperty("interruptionWindow").objectReferenceValue = interruption.gameObject;
-            so.FindProperty("interruptionTitle").objectReferenceValue = intTitle;
-            so.FindProperty("interruptionInfo").objectReferenceValue = intInfo;
-            so.FindProperty("playButton").objectReferenceValue = playButton;
-            so.FindProperty("bribeButton").objectReferenceValue = bribeButton;
-            so.FindProperty("bribeText").objectReferenceValue = bribeText;
-            so.FindProperty("miniGameWindow").objectReferenceValue = miniGame.gameObject;
-            so.FindProperty("miniGameTitle").objectReferenceValue = miniTitle;
-            so.FindProperty("ticketsWindow").objectReferenceValue = tickets.gameObject;
-            so.FindProperty("ticketsInfo").objectReferenceValue = ticketsInfo;
-            so.FindProperty("scratchButton").objectReferenceValue = scratchButton;
-            so.FindProperty("closeTicketsButton").objectReferenceValue = closeButton;
-            so.FindProperty("finalWindow").objectReferenceValue = final.gameObject;
-            so.FindProperty("finalInfo").objectReferenceValue = finalInfo;
-            so.FindProperty("headsButton").objectReferenceValue = heads;
-            so.FindProperty("tailsButton").objectReferenceValue = tails;
-            so.FindProperty("trapButton").objectReferenceValue = trap;
-            so.FindProperty("trapText").objectReferenceValue = trapText;
-            so.FindProperty("winWindow").objectReferenceValue = win.gameObject;
-            so.FindProperty("playAgainButton").objectReferenceValue = playAgain;
+            SetIfExists(so, "counterText", counter);
+            SetIfExists(so, "ticketCountText", ticketCount);
+            SetIfExists(so, "openTicketsButton", ticketsButton);
+            SetIfExists(so, "messageText", message);
+            SetIfExists(so, "interruptionWindow", interruption.gameObject);
+            SetIfExists(so, "interruptionTitle", intTitle);
+            SetIfExists(so, "interruptionInfo", intInfo);
+            SetIfExists(so, "playButton", playButton);
+            SetIfExists(so, "bribeButton", bribeButton);
+            SetIfExists(so, "bribeText", bribeText);
+            SetIfExists(so, "miniGameWindow", miniGame.gameObject);
+            SetIfExists(so, "miniGameTitle", miniTitle);
+            SetIfExists(so, "ticketsWindow", tickets.gameObject);
+            SetIfExists(so, "ticketsInfo", ticketsInfo);
+            SetIfExists(so, "scratchButton", scratchButton);
+            SetIfExists(so, "closeTicketsButton", closeButton);
+            SetIfExists(so, "finalWindow", final.gameObject);
+            SetIfExists(so, "finalInfo", finalInfo);
+            SetIfExists(so, "headsButton", heads);
+            SetIfExists(so, "tailsButton", tails);
+            SetIfExists(so, "trapButton", trap);
+            SetIfExists(so, "trapText", trapText);
+            SetIfExists(so, "winWindow", win.gameObject);
+            SetIfExists(so, "playAgainButton", playAgain);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             // Le prototype ne dessine plus que le contenu des mini-jeux.
@@ -342,6 +342,25 @@ namespace LuckyNumber.EditorTools
             var so = new SerializedObject(target);
             so.FindProperty(field).objectReferenceValue = value;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Remplit un champ s'il existe (les anciens champs de GameUI ont disparu avec le gros plan).</summary>
+        static void SetIfExists(SerializedObject so, string field, Object value)
+        {
+            var prop = so.FindProperty(field);
+            if (prop != null) prop.objectReferenceValue = value;
+        }
+
+        /// <summary>
+        /// Où se jouent les mini-jeux : le tapis du gros plan (MainScene/Closeup/Felt) s'il existe,
+        /// sinon l'ancienne fenêtre MiniGameWindow. Null si aucun des deux.
+        /// </summary>
+        internal static RectTransform FindMiniGameHost(GameUI ui)
+        {
+            if (ui == null) return null;
+            var felt = ui.transform.Find("MainScene/Closeup/Felt") as RectTransform;
+            if (felt != null) return felt;
+            return ui.transform.Find("MiniGameWindow") as RectTransform;
         }
 
         static void EnsureEventSystem()

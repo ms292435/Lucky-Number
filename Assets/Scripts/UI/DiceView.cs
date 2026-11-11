@@ -13,7 +13,7 @@ namespace LuckyNumber
     /// faces qui défilent puis s'arrêtent sur le vrai résultat (déjà tiré par DiceMiniGame).
     /// En cas d'égalité, chaque lancer à égalité est rejoué avant le lancer final.
     /// </summary>
-    public class DiceView : MonoBehaviour
+    public class DiceView : MonoBehaviour, IActionProvider
     {
         [SerializeField] DiceMiniGame miniGame;
         [SerializeField] GameObject content;
@@ -27,6 +27,12 @@ namespace LuckyNumber
         [Tooltip("Zone où les dés atterrissent (et qui tremble aux rebonds).")]
         [SerializeField] RectTransform tableArea;
         [SerializeField] Vector2 dieSize = new Vector2(32, 32);
+        [Tooltip("Table ovale : les dés partent du fond du tapis et atterrissent à l'intérieur de l'ovale.")]
+        [SerializeField] bool ovalTable;
+        [Tooltip("Centre du tapis ovale, depuis le centre de la zone Table (pixels).")]
+        [SerializeField] Vector2 ovalCenter = new Vector2(0, 8);
+        [Tooltip("Rayons du tapis ovale (pixels).")]
+        [SerializeField] Vector2 ovalRadii = new Vector2(147, 41);
 
         [Header("Textes et boutons")]
         [SerializeField] Text hintText;
@@ -51,12 +57,15 @@ namespace LuckyNumber
         [SerializeField] Vector2Int bounces = new Vector2Int(1, 3);
         [Tooltip("Hauteur de chaque rebond par rapport au précédent.")]
         [SerializeField, Range(0.1f, 0.8f)] float bounceDamping = 0.4f;
-        [Tooltip("Faire pivoter le dé par quarts de tour pendant le vol.")]
-        [SerializeField] bool spinQuarterTurns = true;
+        [Tooltip("Durée d'une image de roulement (s) : au début du lancer, puis juste avant de se poser.")]
+        [SerializeField] Vector2 frameTime = new Vector2(0.06f, 0.14f);
+        [Tooltip("Sans images de roulement seulement : faire pivoter les faces par quarts de tour pendant le vol.")]
+        [SerializeField] bool spinQuarterTurns = false;
         [Tooltip("Écart minimal entre les deux dés à l'arrivée.")]
         [SerializeField] float minDiceGap = 40f;
         [SerializeField] float tableShake = 2f;
-        [SerializeField] float pauseAfterTie = 1f;
+        [Tooltip("Pause entre deux lancers quand il y a égalité (le temps de lire le résultat).")]
+        [SerializeField] float pauseBetweenRolls = 2f;
 
         [Header("Événements (sons…)")]
         public UnityEvent onBounce;
@@ -115,11 +124,11 @@ namespace LuckyNumber
                 playing = StartCoroutine(PlayRolls());
 
             SetVisible(guessPanel, guessing);
-            if (guessing && hintText != null) hintText.text = "Guess the sum of the two dice. Closest wins.";
-            if (!guessing && hintText != null) hintText.text = $"You: {miniGame.PlayerGuess}   ·   Croupier: {miniGame.CroupierGuess}";
+            if (guessing && hintText != null) hintText.text = "GUESS THE SUM OF THE TWO DICE. CLOSEST WINS.";
+            if (!guessing && hintText != null) hintText.text = $"YOU: {miniGame.PlayerGuess}  -  CROUPIER: {miniGame.CroupierGuess}";
             SetVisible(continueButton, !guessing && animationDone);
             if (resultText != null)
-                resultText.text = !guessing && animationDone ? (miniGame.PlayerWon ? "You win!" : "You lose...") : "";
+                resultText.text = !guessing && animationDone ? (miniGame.PlayerWon ? "YOU WIN!" : "YOU LOSE...") : "";
             if (guessing && rollText != null) rollText.text = "";
         }
 
@@ -132,8 +141,8 @@ namespace LuckyNumber
             foreach (var tie in miniGame.TiedRolls)
             {
                 yield return ThrowDice(tie.x, tie.y);
-                if (rollText != null) rollText.text = $"{tie.x} + {tie.y} = {tie.x + tie.y}: tie, both equally close! Rerolling...";
-                yield return new WaitForSeconds(pauseAfterTie);
+                if (rollText != null) rollText.text = $"{tie.x} + {tie.y} = {tie.x + tie.y}: TIE, BOTH EQUALLY CLOSE! REROLLING...";
+                yield return new WaitForSeconds(pauseBetweenRolls);
             }
 
             yield return ThrowDice(miniGame.Die1, miniGame.Die2);
@@ -171,6 +180,18 @@ namespace LuckyNumber
 
         Vector2 RandomLanding(Rect area)
         {
+            if (ovalTable)
+            {
+                // Point au hasard dans l'ovale du tapis (réduit de la taille d'un dé), plutôt vers l'avant.
+                Vector2 r = ovalRadii - dieSize * 0.6f;
+                for (int i = 0; i < 30; i++)
+                {
+                    var p = new Vector2(Random.Range(-1f, 1f), Random.Range(-1f, 0.4f));
+                    if (p.sqrMagnitude <= 1f) return ovalCenter + Vector2.Scale(p, r);
+                }
+                return ovalCenter;
+            }
+
             float margin = dieSize.x;
             return new Vector2(
                 Random.Range(area.xMin + margin, area.xMax - margin),
@@ -186,7 +207,9 @@ namespace LuckyNumber
             Rect area = tableArea.rect;
 
             // Départ : bord haut de la table, côté Croupier, position et hauteur au hasard.
-            Vector2 start = new Vector2(Random.Range(area.xMin + 40f, area.xMax - 40f), area.yMax - 6f);
+            Vector2 start = ovalTable
+                ? ovalCenter + new Vector2(Random.Range(-0.6f, 0.6f) * ovalRadii.x, ovalRadii.y * 0.85f) // fond du tapis
+                : new Vector2(Random.Range(area.xMin + 40f, area.xMax - 40f), area.yMax - 6f);
             float duration = Random.Range(throwDuration.x, throwDuration.y);
             float height0 = Random.Range(startHeight.x, startHeight.y);
             int bounceCount = Random.Range(bounces.x, bounces.y + 1);
@@ -203,8 +226,11 @@ namespace LuckyNumber
             die.gameObject.SetActive(true);
             shadow.gameObject.SetActive(true);
             die.rectTransform.localEulerAngles = Vector3.zero;
+            // Le dé roule dans le sens de son déplacement : on retourne l'image s'il part vers la gauche.
+            die.rectTransform.localScale = new Vector3(end.x < start.x ? -1f : 1f, 1f, 1f);
 
-            float t = 0f, nextFaceChange = 0f;
+            float t = 0f, frameTimer = 0f;
+            int frame = Random.Range(0, 6);
             int lastSegment = -1;
             while (t < 1f)
             {
@@ -240,22 +266,31 @@ namespace LuckyNumber
                 if (lastSegment >= 0 && segment != lastSegment) Bounce();
                 lastSegment = segment;
 
-                // Faces : défilent vite en l'air, ralentissent, puis la vraie face à l'arrêt.
+                // En l'air : la séquence de roulement est jouée DANS L'ORDRE, de plus en plus lentement.
+                // (Mélangée au hasard et tournée, elle donnait un clignotement au lieu d'un roulement.)
                 bool airborne = clamped < airTime;
-                if (airborne && t >= nextFaceChange)
+                if (airborne)
                 {
-                    bool tumble = tumbleFrames != null && tumbleFrames.Length > 0 && Random.value < 0.5f;
-                    die.sprite = tumble ? tumbleFrames[Random.Range(0, tumbleFrames.Length)] : faces[Random.Range(0, 6)];
-                    die.color = tumble ? tumbleTint : Color.white;
-                    if (spinQuarterTurns) die.rectTransform.localEulerAngles = new Vector3(0, 0, 90f * Random.Range(0, 4));
-                    nextFaceChange = t + Mathf.Lerp(0.03f, 0.12f, clamped / airTime);
+                    frameTimer -= Time.deltaTime;
+                    if (frameTimer <= 0f)
+                    {
+                        frame++;
+                        frameTimer = Mathf.Lerp(frameTime.x, frameTime.y, clamped / airTime);
+                        bool hasTumble = tumbleFrames != null && tumbleFrames.Length > 0;
+                        die.sprite = hasTumble ? tumbleFrames[frame % tumbleFrames.Length] : faces[frame % 6];
+                        die.color = hasTumble ? tumbleTint : Color.white;
+                        if (!hasTumble && spinQuarterTurns)
+                            die.rectTransform.localEulerAngles = new Vector3(0, 0, 90f * (frame % 4));
+                    }
                 }
-                else if (!airborne)
+                else
                 {
                     die.sprite = faces[Mathf.Clamp(finalFace, 1, 6) - 1];
                     die.color = Color.white;
                     die.rectTransform.localEulerAngles = Vector3.zero;
+                    die.rectTransform.localScale = Vector3.one;
                 }
+                die.enabled = die.sprite != null; // jamais de carré de couleur unie si un sprite manque
 
                 // Positions arrondies au pixel pour garder le pixel art net.
                 die.rectTransform.anchoredPosition = Snap(ground + new Vector2(0f, height));
@@ -270,11 +305,14 @@ namespace LuckyNumber
             die.sprite = faces[Mathf.Clamp(finalFace, 1, 6) - 1];
             die.color = Color.white;
             die.rectTransform.localEulerAngles = Vector3.zero;
+            die.rectTransform.localScale = Vector3.one;
+            die.enabled = die.sprite != null;
         }
 
         void Bounce()
         {
             onBounce?.Invoke();
+            SoundManager.Play(Sfx.DiceHit);
             if (tableArea != null && tableShake > 0f) StartCoroutine(Shake());
         }
 
@@ -383,6 +421,28 @@ namespace LuckyNumber
         static void SetVisible(GameObject go, bool visible)
         {
             if (go != null && go.activeSelf != visible) go.SetActive(visible);
+        }
+
+        // ---------- Bandeau d'actions ----------
+
+        public MiniGameBase MiniGame => miniGame;
+
+        /// <summary>Les sommes 2 à 12 pour deviner, rien pendant le lancer, Continue à la fin.</summary>
+        public void CollectActions(List<ActionSpec> actions)
+        {
+            if (miniGame == null || !miniGame.IsRunning) return;
+            if (miniGame.CurrentPhase == DiceMiniGame.Phase.Guessing)
+            {
+                for (int sum = 2; sum <= 12; sum++)
+                {
+                    int s = sum;
+                    actions.Add(new ActionSpec(s.ToString(), () => miniGame.SubmitGuess(s)));
+                }
+            }
+            else if (animationDone)
+            {
+                actions.Add(new ActionSpec("CONTINUE", miniGame.Continue));
+            }
         }
     }
 }

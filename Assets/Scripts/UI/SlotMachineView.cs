@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -9,7 +10,7 @@ namespace LuckyNumber
     /// Visuel de la machine à sous : trois rouleaux de sprites qui défilent vers le bas,
     /// masqués par une fenêtre (RectMask2D). Le symbole au centre est celui qui compte.
     /// </summary>
-    public class SlotMachineView : MonoBehaviour
+    public class SlotMachineView : MonoBehaviour, IActionProvider
     {
         const int VisibleCells = 4; // symbole au-dessus, centre, deux en dessous pour le défilement
 
@@ -46,6 +47,28 @@ namespace LuckyNumber
             }
             if (continueButton != null) continueButton.onClick.AddListener(miniGame.Continue);
             BuildCells();
+            MakeReelsClickable();
+        }
+
+        /// <summary>Clic sur un rouleau = l'arrêter (dès l'appui : c'est un jeu de timing).</summary>
+        void MakeReelsClickable()
+        {
+            for (int r = 0; r < reels.Length; r++)
+            {
+                if (reels[r] == null) continue;
+                var image = reels[r].GetComponent<Image>();
+                if (image != null) image.raycastTarget = true;
+                var trigger = reels[r].gameObject.GetComponent<EventTrigger>() ?? reels[r].gameObject.AddComponent<EventTrigger>();
+                var press = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
+                int reel = r;
+                press.callback.AddListener(_ =>
+                {
+                    if (miniGame.CurrentPhase != SlotMachineMiniGame.Phase.Spinning || miniGame.IsStopped(reel)) return;
+                    SoundManager.Play(Sfx.ButtonClick);
+                    miniGame.StopReel(reel);
+                });
+                trigger.triggers.Add(press);
+            }
         }
 
         void BuildCells()
@@ -72,7 +95,23 @@ namespace LuckyNumber
 
         // La fenêtre se ferme souvent avant notre dernier Update : on masque tout de suite,
         // et on vérifie dès la réouverture, sinon l'ancien visuel reste affiché une frame.
-        void OnDisable() => SetContentVisible(false);
+        void OnDisable()
+        {
+            SetContentVisible(false);
+            SoundManager.SetLoop(Sfx.SlotSpin, false);
+        }
+
+        int lastNextReel = -1;
+
+        /// <summary>Rouleaux qui tournent : son en boucle ; chaque arrêt : « clonk ».</summary>
+        void UpdateSounds(bool show)
+        {
+            bool spinning = show && miniGame.CurrentPhase == SlotMachineMiniGame.Phase.Spinning;
+            SoundManager.SetLoop(Sfx.SlotSpin, spinning);
+            int next = show ? miniGame.NextReel : -1;
+            if (show && lastNextReel >= 0 && next > lastNextReel) SoundManager.Play(Sfx.ReelStop);
+            lastNextReel = next;
+        }
         void OnEnable()
         {
             SetContentVisible(miniGame != null && miniGame.IsRunning);
@@ -87,6 +126,7 @@ namespace LuckyNumber
         void Update()
         {
             bool show = miniGame != null && miniGame.IsRunning;
+            UpdateSounds(show);
             SetContentVisible(show);
             if (!show || cells == null) return;
 
@@ -122,10 +162,10 @@ namespace LuckyNumber
             }
 
             bool spinning = miniGame.CurrentPhase == SlotMachineMiniGame.Phase.Spinning;
-            if (hintText != null) hintText.text = $"Stop the reels: {miniGame.SevensToWin} sevens to win.";
-            if (stopLabel != null) stopLabel.text = $"Stop reel {Mathf.Min(miniGame.NextReel + 1, reels.Length)} (Space)";
+            if (hintText != null) hintText.text = $"CLICK A REEL TO STOP IT (OR SPACE). {miniGame.SevensToWin} SEVENS TO WIN.";
+            if (stopLabel != null) stopLabel.text = $"STOP REEL {Mathf.Min(miniGame.NextReel + 1, reels.Length)}";
             if (resultText != null)
-                resultText.text = spinning ? "" : $"{miniGame.SevenCount} seven(s): {(miniGame.PlayerWon ? "You win!" : "You lose...")}";
+                resultText.text = spinning ? "" : $"{miniGame.SevenCount} SEVEN(S): {(miniGame.PlayerWon ? "YOU WIN!" : "YOU LOSE...")}";
 
             SetActive(stopButton, spinning);
             SetActive(continueButton, !spinning);
@@ -134,6 +174,18 @@ namespace LuckyNumber
         static void SetActive(Component c, bool active)
         {
             if (c != null && c.gameObject.activeSelf != active) c.gameObject.SetActive(active);
+        }
+
+        // ---------- Bandeau d'actions ----------
+
+        public MiniGameBase MiniGame => miniGame;
+
+        /// <summary>On arrête les rouleaux en cliquant dessus (ou Espace) ; seul Continue apparaît, à la fin.</summary>
+        public void CollectActions(List<ActionSpec> actions)
+        {
+            if (miniGame == null || !miniGame.IsRunning) return;
+            if (miniGame.CurrentPhase == SlotMachineMiniGame.Phase.Result)
+                actions.Add(new ActionSpec("CONTINUE", miniGame.Continue));
         }
     }
 }

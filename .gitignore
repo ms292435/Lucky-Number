@@ -115,3 +115,6 @@ InitTestScene*.unity*
 
 # Documents de design (hors projet Unity)
 /game design.pdf
+
+# Cache Python des générateurs
+__pycache__/

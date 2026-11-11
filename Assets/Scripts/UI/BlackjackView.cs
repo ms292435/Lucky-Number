@@ -10,7 +10,7 @@ namespace LuckyNumber
     /// de distribution ; la carte cachée du Croupier se retourne quand le joueur reste.
     /// Le résultat n'apparaît qu'une fois toutes les animations terminées.
     /// </summary>
-    public class BlackjackView : MonoBehaviour
+    public class BlackjackView : MonoBehaviour, IActionProvider
     {
         [SerializeField] BlackjackMiniGame miniGame;
         [SerializeField] GameObject content;
@@ -28,6 +28,8 @@ namespace LuckyNumber
         [SerializeField] float moveDuration = 0.25f;
         [Tooltip("Durée du retournement de la carte cachée.")]
         [SerializeField] float flipDuration = 0.25f;
+        [Tooltip("Quand le joueur reste : temps entre deux cartes révélées par le Croupier.")]
+        [SerializeField] float croupierRevealInterval = 0.5f;
         [Tooltip("Position du paquet, depuis le coin haut-droit de la fenêtre.")]
         [SerializeField] Vector2 deckOffset = new Vector2(-34, -62);
 
@@ -53,6 +55,7 @@ namespace LuckyNumber
             public float dealAt;            // instant où la carte quitte le paquet
             public bool faceDown;           // carte cachée du Croupier
             public float flipAt = -1f;      // instant du retournement (-1 = pas prévu)
+            public bool dealSoundPlayed, flipSoundPlayed;
         }
 
         readonly List<Slot> croupierSlots = new List<Slot>();
@@ -86,6 +89,27 @@ namespace LuckyNumber
             if (content != null && content.activeSelf != show) content.SetActive(show);
         }
 
+        // ---------- Bandeau d'actions ----------
+
+        bool lastAnimating;
+
+        public MiniGameBase MiniGame => miniGame;
+
+        /// <summary>Hit / Stand pendant la main (grisés pendant la distribution), Continue à la fin.</summary>
+        public void CollectActions(List<ActionSpec> actions)
+        {
+            if (miniGame == null || !miniGame.IsRunning) return;
+            if (miniGame.CurrentPhase == BlackjackMiniGame.Phase.PlayerTurn)
+            {
+                actions.Add(new ActionSpec("HIT", miniGame.Hit, !lastAnimating));
+                actions.Add(new ActionSpec("STAND", miniGame.Stand, !lastAnimating));
+            }
+            else if (!lastAnimating)
+            {
+                actions.Add(new ActionSpec("CONTINUE", miniGame.Continue));
+            }
+        }
+
         void Update()
         {
             bool show = miniGame != null && miniGame.IsRunning;
@@ -114,6 +138,7 @@ namespace LuckyNumber
             animating |= DrawHand(croupierRow, croupierSlots, now);
             animating |= DrawHand(playerRow, playerSlots, now);
 
+            lastAnimating = animating;
             UpdateTexts(playing, animating);
 
             SetActive(hitButton, playing);
@@ -153,12 +178,15 @@ namespace LuckyNumber
                 if (hidden.used && hidden.faceDown && hidden.flipAt < 0f)
                 {
                     hidden.flipAt = Mathf.Max(now, hidden.dealAt + moveDuration);
-                    // Les cartes tirées ensuite par le Croupier attendent la fin du retournement.
-                    float afterFlip = hidden.flipAt + flipDuration;
+                    // Le Croupier révèle ses cartes une par une : la carte cachée, puis chaque carte tirée,
+                    // avec croupierRevealInterval secondes entre deux révélations (suspense).
                     for (int i = 2; i < croupierSlots.Count; i++)
-                        if (croupierSlots[i].used && croupierSlots[i].dealAt < afterFlip + (i - 2) * dealInterval)
-                            croupierSlots[i].dealAt = afterFlip + (i - 2) * dealInterval;
-                    nextDealTime = Mathf.Max(nextDealTime, afterFlip + (croupierSlots.Count - 2) * dealInterval);
+                    {
+                        float revealAt = hidden.flipAt + (i - 1) * croupierRevealInterval;
+                        if (croupierSlots[i].used && croupierSlots[i].dealAt < revealAt)
+                            croupierSlots[i].dealAt = revealAt;
+                    }
+                    nextDealTime = Mathf.Max(nextDealTime, hidden.flipAt + (croupierSlots.Count - 1) * croupierRevealInterval);
                 }
             }
         }
@@ -173,6 +201,7 @@ namespace LuckyNumber
             slot.card = card;
             slot.faceDown = faceDown;
             slot.flipAt = -1f;
+            slot.dealSoundPlayed = slot.flipSoundPlayed = false;
             slot.dealAt = Mathf.Max(now, nextDealTime);
             nextDealTime = slot.dealAt + dealInterval;
         }
@@ -196,6 +225,7 @@ namespace LuckyNumber
             {
                 s.used = false;
                 s.flipAt = -1f;
+                s.dealSoundPlayed = s.flipSoundPlayed = false;
                 if (s.image != null) s.image.gameObject.SetActive(false);
             }
         }
@@ -227,6 +257,7 @@ namespace LuckyNumber
                 bool visible = t >= 0f;
                 if (s.image.gameObject.activeSelf != visible) s.image.gameObject.SetActive(visible);
                 if (!visible) { animating = true; continue; }
+                if (!s.dealSoundPlayed) { s.dealSoundPlayed = true; SoundManager.Play(Sfx.CardDeal); }
 
                 float eased = 1f - (1f - Mathf.Clamp01(t)) * (1f - Mathf.Clamp01(t));
                 s.image.rectTransform.anchoredPosition = Vector2.Lerp(deckLocal, target, eased);
@@ -243,6 +274,7 @@ namespace LuckyNumber
                     {
                         animating = true;
                         showBack = p < 0.5f;
+                        if (!showBack && !s.flipSoundPlayed) { s.flipSoundPlayed = true; SoundManager.Play(Sfx.CardFlip); }
                         scaleX = Mathf.Abs(1f - 2f * p);
                     }
                     else animating = true;
@@ -256,13 +288,13 @@ namespace LuckyNumber
         void UpdateTexts(bool playing, bool animating)
         {
             if (croupierTotal != null)
-                croupierTotal.text = playing || animating ? "Croupier: ?" : $"Croupier: {miniGame.CroupierTotal}";
+                croupierTotal.text = playing || animating ? "CROUPIER: ?" : $"CROUPIER: {miniGame.CroupierTotal}";
             if (playerTotal != null)
-                playerTotal.text = animating && playing ? "You: ..." : $"You: {miniGame.PlayerTotal}";
+                playerTotal.text = animating && playing ? "YOU: ..." : $"YOU: {miniGame.PlayerTotal}";
 
             if (resultText == null) return;
-            if (playing) resultText.text = miniGame.Ties > 0 ? $"Tie! New hand ({miniGame.Ties})" : "";
-            else resultText.text = animating ? "" : $"{miniGame.ResultText} {(miniGame.PlayerWon ? "You win!" : "You lose...")}";
+            if (playing) resultText.text = miniGame.Ties > 0 ? $"TIE! NEW HAND ({miniGame.Ties})" : "";
+            else resultText.text = animating ? "" : $"{miniGame.ResultText} {(miniGame.PlayerWon ? "YOU WIN!" : "YOU LOSE...")}".ToUpperInvariant();
         }
 
         Image CreateCardImage(RectTransform row, int index)

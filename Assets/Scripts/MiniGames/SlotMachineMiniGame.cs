@@ -23,12 +23,15 @@ namespace LuckyNumber
         public override string DisplayName => "Slot Machine";
 
         public Phase CurrentPhase { get; private set; }
-        /// <summary>Index du prochain rouleau à arrêter (3 = tous arrêtés).</summary>
+        /// <summary>Nombre de rouleaux déjà arrêtés (3 = tous). Le prochain arrêté au clavier est le premier qui tourne.</summary>
         public int NextReel { get; private set; }
         public bool PlayerWon { get; private set; }
         public int SevenCount { get; private set; }
 
         readonly float[] reelPosition = new float[ReelCount];
+        readonly bool[] stopped = new bool[ReelCount];
+
+        public bool IsStopped(int reel) => stopped[reel];
 
         public int SymbolCount => symbols.Length;
         public int SevensToWin => sevensToWin;
@@ -40,7 +43,10 @@ namespace LuckyNumber
         protected override void OnBegin()
         {
             for (int i = 0; i < ReelCount; i++)
+            {
                 reelPosition[i] = Random.Range(0f, symbols.Length);
+                stopped[i] = false;
+            }
             NextReel = 0;
             SevenCount = 0;
             CurrentPhase = Phase.Spinning;
@@ -49,17 +55,25 @@ namespace LuckyNumber
         void Update()
         {
             if (!IsRunning || CurrentPhase != Phase.Spinning) return;
-            for (int i = NextReel; i < ReelCount; i++)
-                reelPosition[i] = (reelPosition[i] + symbolsPerSecond * Time.deltaTime) % symbols.Length;
+            for (int i = 0; i < ReelCount; i++)
+                if (!stopped[i]) reelPosition[i] = (reelPosition[i] + symbolsPerSecond * Time.deltaTime) % symbols.Length;
         }
 
-        /// <summary>Arrête le prochain rouleau sur le symbole le plus proche de la ligne de gain.</summary>
+        /// <summary>Arrête le premier rouleau qui tourne encore (touche Espace).</summary>
         public void StopReel()
         {
-            if (!IsRunning || CurrentPhase != Phase.Spinning) return;
+            for (int i = 0; i < ReelCount; i++)
+                if (!stopped[i]) { StopReel(i); return; }
+        }
+
+        /// <summary>Arrête ce rouleau (clic dessus), sur le symbole le plus proche de la ligne de gain.</summary>
+        public void StopReel(int reel)
+        {
+            if (!IsRunning || CurrentPhase != Phase.Spinning || reel < 0 || reel >= ReelCount || stopped[reel]) return;
 
             // Arrondi (et non plancher) : le symbole qui arrive au centre l'emporte sur celui qui en sort.
-            reelPosition[NextReel] = Mathf.Round(reelPosition[NextReel]) % symbols.Length;
+            reelPosition[reel] = Mathf.Round(reelPosition[reel]) % symbols.Length;
+            stopped[reel] = true;
             NextReel++;
 
             if (NextReel < ReelCount) return;

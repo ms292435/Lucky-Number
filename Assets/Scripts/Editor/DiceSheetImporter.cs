@@ -28,10 +28,10 @@ namespace LuckyNumber.EditorTools
             { "red", new Color32(255, 46, 55, 255) },
         };
 
-        [MenuItem("Lucky Number/Dés : utiliser les dés rouges")]
+        [MenuItem("Lucky Number/Couleur des dés/Rouges", false, 21)]
         static void UseRed() => SliceAndAssign("red");
 
-        [MenuItem("Lucky Number/Dés : utiliser les dés blancs")]
+        [MenuItem("Lucky Number/Couleur des dés/Blancs", false, 22)]
         static void UseWhite() => SliceAndAssign("white");
 
         static void SliceAndAssign(string color)
@@ -54,7 +54,7 @@ namespace LuckyNumber.EditorTools
             if (view == null)
             {
                 Debug.LogWarning("[Lucky Number] Planche découpée, mais aucun visuel des dés dans la scène : " +
-                                 "utilise « Ajouter les visuels des mini-jeux », puis relance ce menu.");
+                                 "utilise « Lucky Number > Reconstruire la scène (déjà fait) > 6. Ajouter les visuels des mini-jeux », puis relance ce menu.");
                 return;
             }
 

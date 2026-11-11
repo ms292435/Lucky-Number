@@ -89,7 +89,7 @@ namespace LuckyNumber
             string status = game.State switch
             {
                 GameState.Counting when game.IsPaused => "Time paused",
-                GameState.Counting => $"Counting by {game.StepSize} every {game.CountInterval:0.##} s",
+                GameState.Counting => $"+{game.StepSize} every {game.CountInterval:0.##} s",
                 GameState.Interrupted => "Interrupted by the Croupier",
                 GameState.AwaitingFinal => "776: time for the coin flip",
                 GameState.Won => "Victory!",
@@ -192,7 +192,7 @@ namespace LuckyNumber
             else if (game.State == GameState.AwaitingFinal)
             {
                 GUILayout.Label("776! Heads or tails against the Croupier", panelTitleStyle);
-                GUILayout.Label($"Win to count to {game.Config.target}. Lose and you lose {game.Config.coinFlipLossPercent * 100f:0}%.");
+                GUILayout.Label($"Win to reach {game.Config.target}. Lose and you lose {game.Config.coinFlipLossPercent * 100f:0}%.");
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Heads", GUILayout.Height(64))) game.FlipCoin(CoinSide.Heads);
                 if (GUILayout.Button("Tails", GUILayout.Height(64))) game.FlipCoin(CoinSide.Tails);
@@ -214,7 +214,7 @@ namespace LuckyNumber
 
         static string FormatValue(UpgradeType type, float v) => type switch
         {
-            UpgradeType.Step => $"{v:0} per count",
+            UpgradeType.Step => $"{v:0} per tick",
             UpgradeType.Speed => $"{v:0.##} s",
             UpgradeType.Focus => $"{v * 100f:0.#}% interruption",
             UpgradeType.BadLoser => $"−{v * 100f:0}% on a loss",

@@ -15,7 +15,7 @@ namespace LuckyNumber.EditorTools
         const string ConfigPath = DataFolder + "/GameConfig.asset";
         const string LinesPath = DataFolder + "/CroupierLines.asset";
 
-        [MenuItem("Lucky Number/Configurer la scène")]
+        [MenuItem("Lucky Number/Reconstruire la scène (déjà fait)/1. Configurer le jeu", false, 100)]
         static void SetupScene()
         {
             var config = LoadOrCreate<GameConfig>(ConfigPath, c => c.ApplyDesignDefaults());
@@ -57,7 +57,7 @@ namespace LuckyNumber.EditorTools
             Debug.Log("[Lucky Number] Scène configurée. Lance le Play mode pour tester.", root);
         }
 
-        [MenuItem("Lucky Number/Mettre à jour les noms et descriptions des améliorations")]
+        [MenuItem("Lucky Number/Mettre à jour les noms et descriptions des améliorations", false, 1)]
         static void RefreshUpgradeTextsMenu()
         {
             int updated = RefreshUpgradeTexts();
@@ -93,14 +93,14 @@ namespace LuckyNumber.EditorTools
             return updated;
         }
 
-        [MenuItem("Lucky Number/Remettre les valeurs et textes par défaut")]
+        [MenuItem("Lucky Number/Remettre les valeurs et textes par défaut", false, 2)]
         static void ResetDefaults()
         {
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>(ConfigPath);
             var lines = AssetDatabase.LoadAssetAtPath<CroupierLines>(LinesPath);
             if (config == null && lines == null)
             {
-                Debug.LogWarning("[Lucky Number] Aucune donnée trouvée. Utilise d'abord « Configurer la scène ».");
+                Debug.LogWarning("[Lucky Number] Aucune donnée trouvée. Utilise d'abord « Lucky Number > Reconstruire la scène (déjà fait) > 1. Configurer le jeu ».");
                 return;
             }
             if (!EditorUtility.DisplayDialog("Lucky Number",

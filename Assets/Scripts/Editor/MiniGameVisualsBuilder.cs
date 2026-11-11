@@ -8,7 +8,7 @@ using static LuckyNumber.EditorTools.GameUIBuilder;
 namespace LuckyNumber.EditorTools
 {
     /// <summary>
-    /// Menu « Lucky Number > Ajouter les visuels des mini-jeux » : construit dans la fenêtre MiniGameWindow
+    /// Menu « Lucky Number > Reconstruire la scène (déjà fait) > 6. Ajouter les visuels des mini-jeux » : construit dans la fenêtre MiniGameWindow
     /// les visuels du blackjack (cartes de Assets/Art/Cards) et de la machine à sous
     /// (symboles de Assets/Art/PixelJackpot/Slot_Symbols), et y branche les sprites.
     /// Peut être relancé : les anciens visuels sont remplacés.
@@ -31,13 +31,14 @@ namespace LuckyNumber.EditorTools
             { "7", "LuckySeven" }, { "Cherry", "Cherries" }, { "Bell", "Bell" }, { "BAR", "Bar" }, { "Lemon", "Lemon" },
         };
 
-        [MenuItem("Lucky Number/Ajouter les visuels des mini-jeux")]
+        [MenuItem("Lucky Number/Reconstruire la scène (déjà fait)/6. Ajouter les visuels des mini-jeux", false, 105)]
         static void Build()
         {
             var ui = Object.FindAnyObjectByType<GameUI>(FindObjectsInactive.Include);
-            if (ui == null || ui.miniGameWindow == null)
+            var host = FindMiniGameHost(ui);
+            if (host == null)
             {
-                EditorUtility.DisplayDialog("Lucky Number", "Utilise d'abord « Lucky Number > Créer l'interface ».", "OK");
+                EditorUtility.DisplayDialog("Lucky Number", "Utilise d'abord « Lucky Number > Reconstruire la scène (déjà fait) > 2. Créer l'interface de base ».", "OK");
                 return;
             }
 
@@ -46,14 +47,15 @@ namespace LuckyNumber.EditorTools
             var dice = Object.FindAnyObjectByType<DiceMiniGame>(FindObjectsInactive.Include);
             if (blackjack == null || slots == null || dice == null)
             {
-                EditorUtility.DisplayDialog("Lucky Number", "Mini-jeux introuvables. Relance « Lucky Number > Configurer la scène ».", "OK");
+                EditorUtility.DisplayDialog("Lucky Number", "Mini-jeux introuvables. Relance « Lucky Number > Reconstruire la scène (déjà fait) > 1. Configurer le jeu ».", "OK");
                 return;
             }
 
             InitStyle();
-            var window = (RectTransform)ui.miniGameWindow.transform;
+            var window = host;
+            bool onTable = window.name == "Felt";
             Undo.RecordObject(window, "Visuels des mini-jeux");
-            window.sizeDelta = WindowSize;
+            if (!onTable) window.sizeDelta = WindowSize; // ancienne fenêtre : on l'agrandit pour les cartes
 
             var hint = window.Find("ContentHint");
             if (hint != null) Undo.DestroyObjectImmediate(hint.gameObject);
@@ -65,6 +67,13 @@ namespace LuckyNumber.EditorTools
             if (window.Find("BlackjackView") == null) { BuildBlackjack(window, blackjack, ref missing); added.Add("blackjack"); }
             if (window.Find("SlotMachineView") == null) { BuildSlotMachine(window, slots, ref missing); added.Add("machine à sous"); }
             if (window.Find("DiceView") == null) { BuildDice(window, dice); added.Add("dés"); }
+
+            // Sur le tapis du gros plan : bonneteau visuel, boutons déplacés dans le bandeau, police pixel.
+            if (onTable)
+            {
+                if (TableStageBuilder.EnsureShellGameView(window)) added.Add("bonneteau");
+                TableStageBuilder.AdaptViewsToTable(window);
+            }
 
             EditorSceneManager.MarkSceneDirty(window.gameObject.scene);
             Selection.activeGameObject = window.gameObject;

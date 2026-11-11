@@ -11,13 +11,13 @@ namespace LuckyNumber.EditorTools
     {
         const int GamesPerStrategy = 2000;
 
-        [MenuItem("Lucky Number/Simuler l'équilibrage")]
+        [MenuItem("Lucky Number/Simuler l'équilibrage", false, 0)]
         static void Simulate()
         {
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/Data/GameConfig.asset");
             if (config == null)
             {
-                Debug.LogWarning("[Lucky Number] Assets/Data/GameConfig.asset introuvable. Utilise d'abord « Configurer la scène ».");
+                Debug.LogWarning("[Lucky Number] Assets/Data/GameConfig.asset introuvable. Utilise d'abord « Lucky Number > Reconstruire la scène (déjà fait) > 1. Configurer le jeu ».");
                 return;
             }
 
