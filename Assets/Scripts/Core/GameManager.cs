@@ -7,7 +7,7 @@ namespace LuckyNumber
     {
         Counting,       // le personnage compte (en pause si un écran spécial est ouvert)
         Interrupted,    // le Croupier a lancé un mini-jeu
-        AwaitingFinal,  // compteur à 776 : pile ou face ou piège
+        AwaitingFinal,  // compteur au seuil final (777) : pile ou face
         Won
     }
 
@@ -45,7 +45,9 @@ namespace LuckyNumber
         public GameScreen CurrentScreen { get; private set; }
         /// <summary>Le Croupier explique les règles : le temps est en pause.</summary>
         public bool TutorialActive { get; set; }
-        public bool IsPaused => CurrentScreen != GameScreen.None || holdTimer > 0f || TutorialActive;
+        /// <summary>Menu des options ouvert : le temps est en pause.</summary>
+        public bool MenuOpen { get; set; }
+        public bool IsPaused => CurrentScreen != GameScreen.None || holdTimer > 0f || TutorialActive || MenuOpen;
         /// <summary>Acheter et ouvrir un écran : impossible pendant un mini-jeu ou après la victoire.</summary>
         public bool CanShop => State == GameState.Counting || State == GameState.AwaitingFinal;
         public bool CanOpenScreen => CanShop;
@@ -64,7 +66,6 @@ namespace LuckyNumber
         public event Action<UpgradeType, int> UpgradeBought;   // type, nouveau niveau
         public event Action<int, int> LuckySevenBonus;         // multiple de 7 franchi, points gagnés
         public event Action<CoinSide, bool> CoinFlipped;       // côté tombé, gagné ?
-        public event Action LuckyDayStarted;
         public event Action GameWon;
         public event Action NewGameStarted;                    // après la remise à zéro
 
@@ -123,6 +124,7 @@ namespace LuckyNumber
             SetScreen(GameScreen.None);
             nextMilestone = 0;
             LuckyDay = false;
+            JackpotAnnounced = false;
             HighestReached = 0;
             TotalEarned = 0;
             SetCounter(0);
@@ -132,6 +134,11 @@ namespace LuckyNumber
         }
 
         /// <summary>Met le comptage en pause quelques secondes (le temps d'une animation, ex. la pièce).</summary>
+        /// <summary>Pile ou face : secondes entre le lancer et le moment où la pièce retombe (réglé par GameUI).</summary>
+        public float CoinLandsAfter { get; set; } = 1.2f;
+        /// <summary>Pile ou face : secondes pendant lesquelles le résultat reste affiché une fois la pièce retombée.</summary>
+        public float CoinResultShownFor { get; set; } = 2f;
+
         public void HoldFor(float seconds) => holdTimer = Mathf.Max(holdTimer, seconds);
 
         void Update()
@@ -230,10 +237,11 @@ namespace LuckyNumber
         }
 
         /// <summary>Le Croupier interrompt tout de suite avec un mini-jeu (pour tester).</summary>
-        public void DebugInterrupt()
+        /// <param name="miniGame">Mini-jeu voulu (ex. le blackjack) ; null = au hasard.</param>
+        public void DebugInterrupt(MiniGameBase miniGame = null)
         {
             if (State == GameState.Counting && CurrentScreen == GameScreen.None && interruptions != null)
-                interruptions.Trigger();
+                interruptions.Trigger(miniGame);
         }
 
         // ---------- Argent ----------
@@ -244,7 +252,7 @@ namespace LuckyNumber
             if (amount <= 0 || Counter < amount) return false;
             SetCounter(Counter - amount);
 
-            // Dépenser à 776 relance le comptage.
+            // Dépenser au seuil final relance le comptage.
             if (State == GameState.AwaitingFinal && Counter < config.finalThreshold)
                 SetState(GameState.Counting);
             return true;
@@ -297,12 +305,6 @@ namespace LuckyNumber
             Upgrades.LevelUp(type);
             UpgradeBought?.Invoke(type, Upgrades.Level(type));
 
-            if (!LuckyDay && Upgrades.AllMaxed)
-            {
-                LuckyDay = true;
-                LuckyDayStarted?.Invoke();
-                RaiseCroupier(CroupierEvent.LuckyDay);
-            }
             return true;
         }
 
@@ -336,7 +338,16 @@ namespace LuckyNumber
             return true;
         }
 
-        /// <summary>Le ticket est entièrement gratté : applique le résultat (jackpot = direction 776).</summary>
+        /// <summary>
+        /// Jackpot au ticket : le joueur saute au seuil final, mais voit d'abord « CONGRATS, YOU WON THE JACKPOT! »
+        /// avant le pile ou face (AcknowledgeJackpot).
+        /// </summary>
+        public bool JackpotAnnounced { get; private set; }
+
+        /// <summary>Le joueur a lu le message du jackpot : place au pile ou face.</summary>
+        public void AcknowledgeJackpot() => JackpotAnnounced = false;
+
+        /// <summary>Le ticket est entièrement gratté : applique le résultat (jackpot = droit au pile ou face).</summary>
         public void RevealScratch()
         {
             if (!ScratchPending) return;
@@ -346,12 +357,13 @@ namespace LuckyNumber
 
             if (won)
             {
-                // Jackpot : direction 776, le pile ou face décide quand même.
+                // Jackpot : droit au pile ou face final, annoncé d'abord par un message.
                 RaiseCroupier(CroupierEvent.TicketWon);
                 SetCounter(config.finalThreshold);
                 CheckMilestones();
                 CloseScreen();
                 countTimer = 0f;
+                JackpotAnnounced = true;
                 SetState(GameState.AwaitingFinal);
             }
             else
@@ -365,9 +377,9 @@ namespace LuckyNumber
 
         public void FlipCoin(CoinSide choice)
         {
-            if (State != GameState.AwaitingFinal) return;
+            if (State != GameState.AwaitingFinal || JackpotAnnounced) return;
 
-            // Toujours un vrai 50/50, même pendant le Jour de chance.
+            // Toujours un vrai 50/50.
             CoinSide result = UnityEngine.Random.value < 0.5f ? CoinSide.Heads : CoinSide.Tails;
             bool won = result == choice;
             CoinFlipped?.Invoke(result, won);
@@ -421,6 +433,7 @@ namespace LuckyNumber
         {
             if (State == state) return;
             State = state;
+            if (state != GameState.AwaitingFinal) JackpotAnnounced = false;   // le message du jackpot ne survit pas au pile ou face
             StateChanged?.Invoke(state);
         }
     }

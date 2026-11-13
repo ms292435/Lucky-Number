@@ -192,7 +192,9 @@ namespace LuckyNumber
 
                 // Fond dévoilé, symbole, puis couche grise à gratter par-dessus.
                 var bg = NewRaw("Revealed", root, MakeTexture(w, h, mask, (x, y) => revealedColor));
-                var symbol = NewRect("Symbol", root);
+                // Le fond rond sert de masque : le symbole (carré) est découpé en rond, ses coins ne dépassent plus du rond gris.
+                bg.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+                var symbol = NewRect("Symbol", bg.rectTransform);
                 Stretch(symbol);
                 var symbolImage = symbol.gameObject.AddComponent<Image>();
                 symbolImage.sprite = sevens[i] ? sevenSprite : crossSprite;

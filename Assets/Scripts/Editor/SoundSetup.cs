@@ -35,6 +35,10 @@ namespace LuckyNumber.EditorTools
             var door = Clip("door_open.wav");
             var reels = Clip("reel_spinning.wav", isMusic: true);   // long : lu en streaming, en boucle (WAV : pas de blanc d'encodeur, boucle parfaite)
             var slotWin = Clip("slot_win.mp3");
+            var talk = Clip("dialogue_sound.wav");
+            var scratch = Clip("scratching_ticket.mp3");
+            var coinFlip = Clip("coin_flip.mp3");
+            var click = Clip("button_click.mp3");
             var coins = new[] { "coin_falling1.mp3", "coin_falling2.mp3", "coin_falling3.mp3", "coin_falling4.mp3" }
                 .Select(f => Clip(f)).Where(c => c != null).ToArray();
 
@@ -53,6 +57,10 @@ namespace LuckyNumber.EditorTools
             SetEntry(library, Sfx.CoinSuction, new[] { suction }, 0.8f, new Vector2(1f, 1f));
             SetEntry(library, Sfx.SlotSpin, new[] { reels }, 0.6f, new Vector2(1f, 1f));
             SetEntry(library, Sfx.SlotWin, new[] { slotWin }, 0.8f, new Vector2(1f, 1f));
+            SetEntry(library, Sfx.CroupierTalk, new[] { talk }, 0.5f, new Vector2(1f, 1f));
+            SetEntry(library, Sfx.Scratch, new[] { scratch }, 0.7f, new Vector2(1f, 1f));      // en boucle tant qu'on gratte
+            SetEntry(library, Sfx.CoinFlip, new[] { coinFlip }, 0.8f, new Vector2(1f, 1f));    // pile ou face à 777
+            SetEntry(library, Sfx.ButtonClick, new[] { click }, 0.6f, new Vector2(0.97f, 1.03f));   // tous les boutons
             EditorUtility.SetDirty(library);
             AssetDatabase.SaveAssets();
 
@@ -78,6 +86,7 @@ namespace LuckyNumber.EditorTools
                 var so = new SerializedObject(intro);
                 so.FindProperty("ambience").objectReferenceValue = street;
                 so.FindProperty("doorSound").objectReferenceValue = door;
+                so.FindProperty("clickSound").objectReferenceValue = click;
                 so.ApplyModifiedProperties();
             });
 

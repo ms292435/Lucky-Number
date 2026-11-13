@@ -155,13 +155,13 @@ namespace LuckyNumber
             int i = index;
             button.onClick.AddListener(() =>
             {
-                if (i < current.Count && !current[i].triggerOnPress) { SoundManager.Play(Sfx.ButtonClick); current[i].onClick?.Invoke(); }
+                if (i < current.Count && !current[i].triggerOnPress) current[i].onClick?.Invoke();   // clic sonore : SoundManager
             });
             var trigger = go.AddComponent<EventTrigger>();
             var press = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
             press.callback.AddListener(_ =>
             {
-                if (i < current.Count && current[i].triggerOnPress && button.interactable) { SoundManager.Play(Sfx.ButtonClick); current[i].onClick?.Invoke(); }
+                if (i < current.Count && current[i].triggerOnPress && button.interactable) current[i].onClick?.Invoke();
             });
             trigger.triggers.Add(press);
 

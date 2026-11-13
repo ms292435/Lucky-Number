@@ -49,7 +49,7 @@ namespace LuckyNumber
                 int cup = i;
                 var button = cups[i].gameObject.AddComponent<Button>();
                 button.transition = Selectable.Transition.None;
-                button.onClick.AddListener(() => { SoundManager.Play(Sfx.ButtonClick); miniGame?.Choose(cup); });
+                button.onClick.AddListener(() => miniGame?.Choose(cup));   // clic sonore : SoundManager
             }
         }
 

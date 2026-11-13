@@ -47,10 +47,7 @@ MonoBehaviour:
     - Another one?
   - trigger: 10
     lines:
-    - "Jackpot\u2026 Straight to 776. But I'm the one flipping the coin."
-  - trigger: 11
-    lines:
-    - "Today's your day. I'll stop interrupting\u2026 but we still flip the coin."
+    - "Jackpot\u2026 Fine. But I'm the one flipping the coin."
   - trigger: 12
     lines:
     - Did you seriously just do that?

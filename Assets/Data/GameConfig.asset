@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: GameConfig
   m_EditorClassIdentifier: Assembly-CSharp::LuckyNumber.GameConfig
   target: 777
-  finalThreshold: 776
+  finalThreshold: 777
   interruptionGracePoints: 27
   coinFlipLossPercent: 0.5
   ticketBasePrice: 20

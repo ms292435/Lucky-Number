@@ -6,12 +6,12 @@ namespace LuckyNumber.EditorTools
 {
     /// <summary>
     /// Fenêtre « Lucky Number > Tests en jeu » : pendant que le jeu tourne (Play), change le score d'un clic
-    /// pour vérifier les paliers (tête du Croupier à 500, répliques à 100/300/500/700, pile ou face à 776…),
+    /// pour vérifier les paliers (tête du Croupier à 500, répliques à 100/300/500/700, pile ou face à 777…),
     /// lance un mini-jeu ou une nouvelle partie. N'existe que dans l'éditeur : rien de tout ça n'est dans le jeu final.
     /// </summary>
     public class PlayTestWindow : EditorWindow
     {
-        static readonly int[] Presets = { 0, 100, 300, 499, 500, 700, 776 };
+        static readonly int[] Presets = { 0, 100, 300, 499, 500, 700, 777 };
         int customScore = 500;
 
         [MenuItem("Lucky Number/Tests en jeu", false, 1)]
@@ -69,13 +69,32 @@ namespace LuckyNumber.EditorTools
             EditorGUILayout.LabelField("Autres", EditorStyles.boldLabel);
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Mini-jeu maintenant")) game.DebugInterrupt();
+                if (GUILayout.Button("Mini-jeu au hasard")) game.DebugInterrupt();
                 if (GUILayout.Button("Nouvelle partie")) game.StartNewGame();
             }
+            EditorGUILayout.LabelField("Lancer un mini-jeu précis", EditorStyles.boldLabel);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                MiniGameButton<BlackjackMiniGame>(game, "Blackjack");
+                MiniGameButton<DiceMiniGame>(game, "Dés");
+                MiniGameButton<ShellGameMiniGame>(game, "Bonneteau");
+                MiniGameButton<SlotMachineMiniGame>(game, "Machine à sous");
+            }
+            if (game.State != GameState.Counting)
+                EditorGUILayout.HelpBox("Un mini-jeu ne se lance que pendant le jeu normal (pas pendant un autre mini-jeu, les tickets, le pile ou face ou l'explication des règles).", MessageType.None);
+            EditorGUILayout.Space();
+
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (GUILayout.Button("Gagner la partie (voir la fin)")) game.DebugWin();
             }
+        }
+
+        static void MiniGameButton<T>(GameManager game, string label) where T : MiniGameBase
+        {
+            var miniGame = Object.FindAnyObjectByType<T>(FindObjectsInactive.Include);
+            using (new EditorGUI.DisabledScope(miniGame == null))
+                if (GUILayout.Button(label)) game.DebugInterrupt(miniGame);
         }
 
         static string CurrentHead()

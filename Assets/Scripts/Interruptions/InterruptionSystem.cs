@@ -44,11 +44,12 @@ namespace LuckyNumber
                 miniGames.AddRange(GetComponentsInChildren<MiniGameBase>(true));
         }
 
-        public void Trigger()
+        /// <param name="forced">Mini-jeu imposé (tests) ; null = tirage au hasard.</param>
+        public void Trigger(MiniGameBase forced = null)
         {
             if (IsActive || miniGames.Count == 0) return;
 
-            Current = PickMiniGame();
+            Current = forced != null ? forced : PickMiniGame();
             game.EnterInterruption();
             if (BribeUnlocked)
             {

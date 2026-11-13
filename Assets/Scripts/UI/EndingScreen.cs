@@ -167,7 +167,7 @@ namespace LuckyNumber
 
         void SetAmbience(float k)
         {
-            if (ambienceSource != null) ambienceSource.volume = ambienceVolume * k;
+            if (ambienceSource != null) ambienceSource.volume = ambienceVolume * VolumeSettings.Music * k;
         }
 
         static void SetAlpha(CanvasGroup group, float alpha)

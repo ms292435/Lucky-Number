@@ -10,7 +10,8 @@ namespace LuckyNumber
     /// </summary>
     public class BlackjackMiniGame : MiniGameBase
     {
-        public enum Phase { PlayerTurn, Result }
+        /// <summary>Tie : égalité, les mains restent sur la table le temps de voir le résultat, puis DealAgain().</summary>
+        public enum Phase { PlayerTurn, Tie, Result }
 
         public struct Card
         {
@@ -29,6 +30,9 @@ namespace LuckyNumber
 
         [Tooltip("Le Croupier tire tant que son total est inférieur à cette valeur.")]
         [SerializeField] int croupierStandsOn = 17;
+        [Tooltip("Sans visuel (fenêtre de debug) : nouvelle main automatique après ce délai en cas d'égalité.")]
+        [SerializeField] float tieFallbackDelay = 8f;
+        float tieTimer;
 
         public override string DisplayName => "Blackjack";
 
@@ -85,10 +89,25 @@ namespace LuckyNumber
             else if (player < croupier) EndRound(false, $"{player} vs {croupier}.");
             else
             {
-                // Égalité : nouvelle main.
+                // Égalité : on laisse voir les deux mains, la nouvelle main viendra avec DealAgain().
                 Ties++;
-                Deal();
+                ResultText = $"{player} vs {croupier}.";
+                CurrentPhase = Phase.Tie;
+                tieTimer = 0f;
             }
+        }
+
+        /// <summary>Après une égalité : nouvelle main (appelé par le visuel une fois le résultat montré).</summary>
+        public void DealAgain()
+        {
+            if (IsRunning && CurrentPhase == Phase.Tie) Deal();
+        }
+
+        void Update()
+        {
+            if (!IsRunning || CurrentPhase != Phase.Tie) return;
+            tieTimer += Time.deltaTime;
+            if (tieTimer >= tieFallbackDelay) DealAgain();
         }
 
         void EndRound(bool playerWon, string text)

@@ -33,6 +33,9 @@ namespace LuckyNumber
         [Tooltip("Porte qui s'ouvre quand on entre ; le son continue dans le casino pendant le chargement.")]
         [SerializeField] AudioClip doorSound;
         [Range(0f, 1f)] [SerializeField] float doorVolume = 0.8f;
+        [Tooltip("Clic du bouton PLAY de l'écran de démarrage (le panneau et la porte n'en font pas).")]
+        [SerializeField] AudioClip clickSound;
+        [Range(0f, 1f)] [SerializeField] float clickVolume = 0.6f;
 
         [Header("Écran de démarrage")]
         [Tooltip("Écran noir avec le titre et le bouton PLAY, affiché avant la façade. Le clic sur PLAY débloque le son " +
@@ -82,6 +85,7 @@ namespace LuckyNumber
         /// <summary>Le jeu commence vraiment : ambiance de la rue et fondu sur la façade.</summary>
         void Begin()
         {
+            if (startScreen != null && startScreen.activeSelf) Click();
             started = true;
             if (startScreen != null) startScreen.SetActive(false);
             if (ambience != null && ambienceSource == null)
@@ -93,6 +97,15 @@ namespace LuckyNumber
                 ambienceSource.Play();
             }
             StartCoroutine(Fade(1f, 0f));
+        }
+
+        AudioSource clickSource;
+
+        void Click()
+        {
+            if (clickSound == null) return;
+            if (clickSource == null) clickSource = gameObject.AddComponent<AudioSource>();
+            clickSource.PlayOneShot(clickSound, clickVolume * VolumeSettings.Effects);
         }
 
         void OpenPanel()
@@ -125,7 +138,7 @@ namespace LuckyNumber
             var go = new GameObject("Porte (son)");
             DontDestroyOnLoad(go);
             var source = go.AddComponent<AudioSource>();
-            source.PlayOneShot(doorSound, doorVolume);
+            source.PlayOneShot(doorSound, doorVolume * VolumeSettings.Effects);
             Destroy(go, doorSound.length + 0.1f);
         }
 
@@ -142,11 +155,11 @@ namespace LuckyNumber
             for (float t = 0f; t < fadeDuration; t += Time.unscaledDeltaTime)
             {
                 fader.alpha = Mathf.Lerp(from, to, t / fadeDuration);
-                if (ambienceSource != null) ambienceSource.volume = ambienceVolume * (1f - fader.alpha);
+                if (ambienceSource != null) ambienceSource.volume = ambienceVolume * VolumeSettings.Music * (1f - fader.alpha);
                 yield return null;
             }
             fader.alpha = to;
-            if (ambienceSource != null) ambienceSource.volume = ambienceVolume * (1f - to);
+            if (ambienceSource != null) ambienceSource.volume = ambienceVolume * VolumeSettings.Music * (1f - to);
             fader.blocksRaycasts = to > 0f;
         }
 

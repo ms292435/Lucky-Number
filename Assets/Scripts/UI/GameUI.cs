@@ -40,8 +40,11 @@ namespace LuckyNumber
         public Image ticketImage;
         [Tooltip("Ticket à gratter avec la pièce (remplace le simple bouton Scratch).")]
         public ScratchTicketView scratchView;
-        [Tooltip("Durée de l'animation de la pièce (le comptage attend).")]
-        public float coinFlipDuration = 1.6f;
+        [Tooltip("Pile ou face : secondes pendant lesquelles la pièce tourne avant de retomber. " +
+                 "Le son du résultat et la réplique du Croupier se calent dessus.")]
+        public float coinSpinDuration = 1.2f;
+        [Tooltip("Pile ou face : secondes pendant lesquelles le résultat (« YOU WIN THE TOSS! »…) reste affiché.")]
+        public float coinResultHold = 2f;
 
         [Header("Message temporaire (jackpot, jour de chance…)")]
         public Text messageText;
@@ -61,6 +64,11 @@ namespace LuckyNumber
 
         void Start()
         {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.CoinLandsAfter = coinSpinDuration;
+                GameManager.Instance.CoinResultShownFor = coinResultHold;
+            }
             game = GameManager.Instance;
             if (game == null)
             {
@@ -74,14 +82,8 @@ namespace LuckyNumber
             if (tutorial == null) tutorial = gameObject.AddComponent<CroupierTutorial>();
             if (GetComponent<VictoryTransition>() == null) gameObject.AddComponent<VictoryTransition>();   // fondu vers la scène de fin
             if (ticketsButton != null)
-                ticketsButton.onClick.AddListener(() =>
-                {
-                    SoundManager.Play(Sfx.ButtonClick);
-                    game.OpenScreen(GameScreen.Scratch);
-                });
+                ticketsButton.onClick.AddListener(() => game.OpenScreen(GameScreen.Scratch));   // clic sonore : SoundManager
 
-            game.TicketScratched += won => { if (won) ShowMessage("JACKPOT! STRAIGHT TO 776."); }; // perdu : le ticket suffit, pas de message
-            game.LuckyDayStarted += () => ShowMessage("TODAY IS YOUR LUCKY DAY!");
             game.CoinFlipped += OnCoinFlipped;
 
             if (messageText != null) messageText.text = "";
@@ -100,8 +102,10 @@ namespace LuckyNumber
         {
             coinResult = side;
             coinWon = won;
-            coinTimer = coinFlipDuration;
-            game.HoldFor(coinFlipDuration); // le comptage attend la fin de l'animation
+            game.CoinLandsAfter = coinSpinDuration;
+            game.CoinResultShownFor = coinResultHold;
+            coinTimer = coinSpinDuration + coinResultHold;
+            game.HoldFor(coinTimer); // le comptage attend la fin de l'animation et du résultat
         }
 
         void Update()
@@ -124,7 +128,7 @@ namespace LuckyNumber
                 // Pile ou face en cours : la pièce tourne, puis le résultat s'affiche.
                 coinTimer -= Time.deltaTime;
                 showCoin = true;
-                bool spinning = coinTimer > coinFlipDuration * 0.4f;
+                bool spinning = coinTimer > coinResultHold;
                 AnimateCoin(spinning);
                 title = spinning ? "THE COIN IS SPINNING..." : $"{(coinResult == CoinSide.Heads ? "HEADS" : "TAILS")}!";
                 info = spinning ? "" : coinWon ? "YOU WIN THE TOSS!" : $"YOU LOSE {game.Config.coinFlipLossPercent * 100f:0}% OF YOUR POINTS.";
@@ -185,12 +189,19 @@ namespace LuckyNumber
                 actions.Add(new ActionSpec($"SCRATCH ({price})", () => game.TryScratchTicket(), game.Lottery.Tickets > 0 && game.CanAfford(price)));
                 actions.Add(new ActionSpec("CLOSE", game.CloseScreen));
             }
+            else if (game.State == GameState.AwaitingFinal && game.JackpotAnnounced)
+            {
+                // Jackpot au ticket : on l'annonce avant de passer au pile ou face (texte seul).
+                title = "JACKPOT!";
+                info = "CONGRATS, YOU WON THE JACKPOT! TIME TO FLIP A COIN!";
+                actions.Add(new ActionSpec("FLIP THE COIN", game.AcknowledgeJackpot));
+            }
             else if (game.State == GameState.AwaitingFinal)
             {
                 showCoin = true;
                 AnimateCoin(spinning: false, idle: true);
                 title = $"{game.Config.finalThreshold}! HEADS OR TAILS";
-                info = $"WIN TO REACH {game.Config.target}. LOSE AND YOU LOSE {game.Config.coinFlipLossPercent * 100f:0}%.";
+                info = $"WIN AND YOU WALK OUT. LOSE AND YOU LOSE {game.Config.coinFlipLossPercent * 100f:0}%.";
                 actions.Add(new ActionSpec("HEADS", () => game.FlipCoin(CoinSide.Heads)));
                 actions.Add(new ActionSpec("TAILS", () => game.FlipCoin(CoinSide.Tails)));
             }

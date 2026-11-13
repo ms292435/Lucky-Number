@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: SoundLibrary
   m_EditorClassIdentifier: Assembly-CSharp::LuckyNumber.SoundLibrary
   music: {fileID: 8300000, guid: c26ed89b7691fa949bc852d4a0d3b459, type: 3}
-  musicVolume: 0.168
+  musicVolume: 0.07
   entries:
   - id: 7
     clips:
     - {fileID: 8300000, guid: 2729a2e5c4dd530469fb073311bf34a3, type: 3}
-    volume: 0.8
+    volume: 0.5
     pitch: {x: 0.95, y: 1.05}
   - id: 22
     clips:
@@ -36,20 +36,40 @@ MonoBehaviour:
   - id: 12
     clips:
     - {fileID: 8300000, guid: 2cec20a02ffe22f44b9df4c9325d48fd, type: 3}
-    volume: 0.4
+    volume: 0.3
     pitch: {x: 0.95, y: 1.05}
   - id: 24
     clips:
     - {fileID: 8300000, guid: 0d5b13499c773df488977cc9e0a14cbd, type: 3}
-    volume: 0.8
+    volume: 0.5
     pitch: {x: 1, y: 1}
   - id: 10
     clips:
     - {fileID: 8300000, guid: e79726802a6d8e74c963231c55819929, type: 3}
-    volume: 0.6
+    volume: 0.5
     pitch: {x: 1, y: 1}
   - id: 25
     clips:
     - {fileID: 8300000, guid: 4bcc9279157ac0243a469577233c46c1, type: 3}
     volume: 0.3
     pitch: {x: 1, y: 1}
+  - id: 21
+    clips:
+    - {fileID: 8300000, guid: f35d5cad78dad7f419d132ce931efbf6, type: 3}
+    volume: 0.2
+    pitch: {x: 1, y: 1}
+  - id: 16
+    clips:
+    - {fileID: 8300000, guid: 05595587410088347961cc6ebda6eb6a, type: 3}
+    volume: 0.7
+    pitch: {x: 1, y: 1}
+  - id: 13
+    clips:
+    - {fileID: 8300000, guid: 2767ca62eda69274a807125bd7b52349, type: 3}
+    volume: 0.8
+    pitch: {x: 1, y: 1}
+  - id: 1
+    clips:
+    - {fileID: 8300000, guid: 7dcb536221157d647bbcdafdb34b1c58, type: 3}
+    volume: 0.6
+    pitch: {x: 0.97, y: 1.03}

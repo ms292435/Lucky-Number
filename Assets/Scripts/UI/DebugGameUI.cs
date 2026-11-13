@@ -24,9 +24,8 @@ namespace LuckyNumber
         {
             game = GetComponentInParent<GameManager>();
             dialogue = GetComponentInParent<CroupierDialogue>();
-            game.TicketScratched += won => Notify(won ? "JACKPOT! Straight to 776." : "No luck this time.");
+            game.TicketScratched += won => Notify(won ? "JACKPOT! Time to flip a coin." : "No luck this time.");
             game.CoinFlipped += (side, won) => Notify($"The coin lands on {side}: {(won ? "you win" : "you lose, −50%")}");
-            game.LuckyDayStarted += () => Notify("Today is your lucky day!");
         }
 
         /// <summary>Contenu du mini-jeu seul, centré, par-dessus la fenêtre MiniGameWindow de GameUI.</summary>
@@ -91,14 +90,13 @@ namespace LuckyNumber
                 GameState.Counting when game.IsPaused => "Time paused",
                 GameState.Counting => $"+{game.StepSize} every {game.CountInterval:0.##} s",
                 GameState.Interrupted => "Interrupted by the Croupier",
-                GameState.AwaitingFinal => "776: time for the coin flip",
+                GameState.AwaitingFinal => "777: time for the coin flip",
                 GameState.Won => "Victory!",
                 _ => ""
             };
             GUILayout.Label(status);
             GUILayout.HorizontalSlider(game.CountProgress, 0f, 1f);
 
-            if (game.LuckyDay) GUILayout.Label("★ Lucky day: no more interruptions");
 
             GUILayout.Space(16);
             GUILayout.Label($"Lottery tickets: {game.Lottery.Tickets}");
@@ -191,7 +189,7 @@ namespace LuckyNumber
             }
             else if (game.State == GameState.AwaitingFinal)
             {
-                GUILayout.Label("776! Heads or tails against the Croupier", panelTitleStyle);
+                GUILayout.Label("777! Heads or tails against the Croupier", panelTitleStyle);
                 GUILayout.Label($"Win to reach {game.Config.target}. Lose and you lose {game.Config.coinFlipLossPercent * 100f:0}%.");
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Heads", GUILayout.Height(64))) game.FlipCoin(CoinSide.Heads);

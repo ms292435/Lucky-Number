@@ -12,8 +12,9 @@ namespace LuckyNumber
     /// </summary>
     public class VictoryTransition : MonoBehaviour
     {
-        [Tooltip("Secondes entre la victoire et le début du fondu (la pièce finit de tourner, le Croupier réagit).")]
-        [SerializeField] float delay = 4f;
+        [Tooltip("Secondes pendant lesquelles « 777! VICTORY! THE CROUPIER LOST THE COIN FLIP. » reste affiché " +
+                 "(après le résultat du pile ou face), avant le fondu au noir.")]
+        [SerializeField] float victoryHold = 2.5f;
         [SerializeField] float fadeDuration = 1.5f;
         [Tooltip("Nom de la scène de fin (elle doit être dans la liste des scènes du build).")]
         [SerializeField] string endingScene = "Ending";
@@ -40,7 +41,9 @@ namespace LuckyNumber
         IEnumerator Run()
         {
             running = true;
-            yield return new WaitForSecondsRealtime(delay);
+            // La pièce tourne, retombe, le résultat reste affiché (réglages de GameUI), puis « VICTORY! », puis le fondu.
+            float wait = game.CoinLandsAfter + game.CoinResultShownFor + victoryHold;
+            yield return new WaitForSecondsRealtime(wait);
 
             // Écran noir par-dessus tout, créé à la volée (rien à préparer dans la scène).
             var canvasGo = new GameObject("Fondu de fin", typeof(Canvas), typeof(GraphicRaycaster));

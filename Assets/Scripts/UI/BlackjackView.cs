@@ -30,6 +30,8 @@ namespace LuckyNumber
         [SerializeField] float flipDuration = 0.25f;
         [Tooltip("Quand le joueur reste : temps entre deux cartes révélées par le Croupier.")]
         [SerializeField] float croupierRevealInterval = 0.5f;
+        [Tooltip("Égalité : secondes pendant lesquelles on voit les deux mains et « TIE » avant la nouvelle main.")]
+        [SerializeField] float tieDelay = 1.5f;
         [Tooltip("Position du paquet, depuis le coin haut-droit de la fenêtre.")]
         [SerializeField] Vector2 deckOffset = new Vector2(-34, -62);
 
@@ -104,7 +106,7 @@ namespace LuckyNumber
                 actions.Add(new ActionSpec("HIT", miniGame.Hit, !lastAnimating));
                 actions.Add(new ActionSpec("STAND", miniGame.Stand, !lastAnimating));
             }
-            else if (!lastAnimating)
+            else if (miniGame.CurrentPhase == BlackjackMiniGame.Phase.Result && !lastAnimating)
             {
                 actions.Add(new ActionSpec("CONTINUE", miniGame.Continue));
             }
@@ -141,9 +143,18 @@ namespace LuckyNumber
             lastAnimating = animating;
             UpdateTexts(playing, animating);
 
+            // Égalité : une fois toutes les cartes retournées, on laisse voir le résultat, puis nouvelle main.
+            bool tie = miniGame.CurrentPhase == BlackjackMiniGame.Phase.Tie;
+            if (tie && !animating)
+            {
+                tieTimer += Time.deltaTime;
+                if (tieTimer >= tieDelay) { tieTimer = 0f; miniGame.DealAgain(); }
+            }
+            else if (!tie) tieTimer = 0f;
+
             SetActive(hitButton, playing);
             SetActive(standButton, playing);
-            SetActive(continueButton, !playing && !animating);
+            SetActive(continueButton, miniGame.CurrentPhase == BlackjackMiniGame.Phase.Result && !animating);
             if (hitButton != null) hitButton.interactable = !animating;
             if (standButton != null) standButton.interactable = !animating;
         }
@@ -285,15 +296,40 @@ namespace LuckyNumber
             return animating;
         }
 
+        float tieTimer;
+        readonly List<BlackjackMiniGame.Card> visibleCards = new List<BlackjackMiniGame.Card>();
+
+        /// <summary>Cartes du Croupier arrivées sur le tapis et face visible (une carte compte dès la moitié de son retournement).</summary>
+        List<BlackjackMiniGame.Card> VisibleCroupierCards(float now, out bool hiddenCard)
+        {
+            visibleCards.Clear();
+            hiddenCard = false;
+            foreach (var s in croupierSlots)
+            {
+                if (!s.used || now < s.dealAt + moveDuration) continue;
+                bool faceUp = !s.faceDown || (s.flipAt >= 0f && now - s.flipAt >= flipDuration * 0.5f);
+                if (faceUp) visibleCards.Add(s.card);
+                else hiddenCard = true;
+            }
+            return visibleCards;
+        }
+
         void UpdateTexts(bool playing, bool animating)
         {
+            // Score du Croupier : seulement les cartes posées et retournées face visible, au fur et à mesure.
             if (croupierTotal != null)
-                croupierTotal.text = playing || animating ? "CROUPIER: ?" : $"CROUPIER: {miniGame.CroupierTotal}";
+            {
+                var shown = VisibleCroupierCards(Time.time, out bool hiddenCard);
+                string total = shown.Count == 0 ? "?" : BlackjackMiniGame.HandValue(shown).ToString();
+                croupierTotal.text = hiddenCard && shown.Count > 0 ? $"CROUPIER: {total} + ?" : $"CROUPIER: {total}";
+            }
             if (playerTotal != null)
                 playerTotal.text = animating && playing ? "YOU: ..." : $"YOU: {miniGame.PlayerTotal}";
 
             if (resultText == null) return;
-            if (playing) resultText.text = miniGame.Ties > 0 ? $"TIE! NEW HAND ({miniGame.Ties})" : "";
+            if (miniGame.CurrentPhase == BlackjackMiniGame.Phase.Tie)
+                resultText.text = animating ? "" : $"TIE! {miniGame.ResultText}".ToUpperInvariant();
+            else if (playing) resultText.text = miniGame.Ties > 0 ? $"NEW HAND ({miniGame.Ties})" : "";
             else resultText.text = animating ? "" : $"{miniGame.ResultText} {(miniGame.PlayerWon ? "YOU WIN!" : "YOU LOSE...")}".ToUpperInvariant();
         }
 

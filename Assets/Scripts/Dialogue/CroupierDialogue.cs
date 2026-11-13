@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 
 namespace LuckyNumber
@@ -47,6 +48,23 @@ namespace LuckyNumber
         }
 
         void OnCroupierEvent(CroupierEvent evt)
+        {
+            if (evt == CroupierEvent.CoinFlipWon || evt == CroupierEvent.CoinFlipLost)
+            {
+                // La réplique attend que la pièce soit retombée (réglage « Coin Spin Duration » de GameUI).
+                StartCoroutine(SayLater(evt, game != null ? game.CoinLandsAfter : 1.2f));
+                return;
+            }
+            ShowLine(evt);
+        }
+
+        IEnumerator SayLater(CroupierEvent evt, float delay)
+        {
+            yield return new WaitForSecondsRealtime(delay);
+            ShowLine(evt);
+        }
+
+        void ShowLine(CroupierEvent evt)
         {
             if (lines == null) return;
             string line = lines.GetRandomLine(evt);

@@ -1,7 +1,9 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace LuckyNumber
 {
@@ -27,8 +29,6 @@ namespace LuckyNumber
         [SerializeField] bool countTick = false;
         [Tooltip("Musique un peu plus basse pendant les mini-jeux.")]
         [SerializeField, Range(0f, 1f)] float musicDuckDuringMiniGames = 0.6f;
-        [Tooltip("Délai avant le son du résultat du pile ou face (quand la pièce se pose).")]
-        [SerializeField] float coinRevealDelay = 0.96f;
         [Tooltip("Temps minimal entre deux petits sons d'ambiance (ticket, bonus de 7).")]
         [SerializeField] float ambientSpacing = 0.35f;
         [Tooltip("Saute le silence au début des effets (le son démarre au premier vrai bruit).")]
@@ -44,7 +44,7 @@ namespace LuckyNumber
 
         static readonly HashSet<Sfx> Ambient = new HashSet<Sfx>
         {
-            Sfx.CountTick, Sfx.PrimeTicket, Sfx.SevenBonus, Sfx.CroupierTalk,
+            Sfx.CountTick, Sfx.PrimeTicket, Sfx.SevenBonus,
         };
 
         const int Voices = 8, CoinVoices = 4;
@@ -57,7 +57,7 @@ namespace LuckyNumber
         float quietUntil;        // les sons d'ambiance sont muets jusqu'à cet instant
         float lastAmbientTime = -10f;
         float lastSfxTime = -10f;
-        bool talkPending;
+        AudioSource talkSource;  // voix du Croupier : en boucle tant que sa réplique s'écrit
         Sfx? loopId;             // effet en boucle en cours (rouleaux, grattage…)
 
         void Awake()
@@ -67,6 +67,7 @@ namespace LuckyNumber
             loopSource = NewSource(loop: true);
             jingleSource = NewSource(loop: false);
             ambientSource = NewSource(loop: false);
+            talkSource = NewSource(loop: true);
             for (int i = 0; i < Voices; i++) voices.Add(NewSource(loop: false));
             for (int i = 0; i < CoinVoices; i++) coinVoices.Add(NewSource(loop: false));
         }
@@ -106,21 +107,42 @@ namespace LuckyNumber
                 game.CoinFlipped += OnCoinFlipped;
                 game.CroupierEventRaised += OnCroupierEvent;
                 game.StateChanged += OnStateChanged;
-                var dialogue = game.GetComponentInChildren<CroupierDialogue>();
-                // La voix est jouée en fin d'image : si un jingle démarre dans la même image, il a la priorité.
-                if (dialogue != null) dialogue.LineChanged += (_, __) => talkPending = true;
             }
 
             if (library != null && library.music != null)
             {
                 musicSource.clip = library.music;
-                musicSource.volume = library.musicVolume * masterVolume;
+                musicSource.volume = library.musicVolume * masterVolume * VolumeSettings.Music;
                 musicSource.Play();
             }
         }
 
+        readonly List<RaycastResult> clickHits = new List<RaycastResult>();
+
+        /// <summary>
+        /// Son de clic sur n'importe quel bouton cliquable de la scène (boutons de la table, améliorations, « ? »,
+        /// ticket doré, gobelets, boîte de dialogue…), au moment de l'appui. Les boutons grisés ne font pas de bruit.
+        /// </summary>
+        void PlayClickOnButtons()
+        {
+            var mouse = Mouse.current;
+            if (mouse == null || !mouse.leftButton.wasPressedThisFrame || EventSystem.current == null) return;
+            var data = new PointerEventData(EventSystem.current) { position = mouse.position.ReadValue() };
+            clickHits.Clear();
+            EventSystem.current.RaycastAll(data, clickHits);
+            if (clickHits.Count == 0) return;
+            var button = clickHits[0].gameObject.GetComponentInParent<Button>();
+            if (button != null && button.IsInteractable()) Play(Sfx.ButtonClick);
+        }
+
+        float loopBase, talkBase;
+
         void Update()
         {
+            PlayClickOnButtons();
+            // Les sons en boucle suivent le réglage des effets en direct (menu des options).
+            if (loopSource.isPlaying) loopSource.volume = loopBase * VolumeSettings.Effects;
+            if (talkSource.isPlaying) talkSource.volume = talkBase * VolumeSettings.Effects;
             var keyboard = Keyboard.current;
             if (keyboard != null && keyboard.mKey.wasPressedThisFrame)
             {
@@ -132,16 +154,38 @@ namespace LuckyNumber
             if (library != null && musicSource.clip != null)
             {
                 bool duck = game != null && (game.State == GameState.Interrupted || game.State == GameState.AwaitingFinal);
-                float target = library.musicVolume * masterVolume * (duck ? musicDuckDuringMiniGames : 1f);
+                float target = library.musicVolume * masterVolume * VolumeSettings.Music * (duck ? musicDuckDuringMiniGames : 1f);
                 musicSource.volume = Mathf.MoveTowards(musicSource.volume, target, Time.unscaledDeltaTime);
             }
         }
 
-        void LateUpdate()
+        /// <summary>
+        /// Voix du Croupier (effet CroupierTalk) : jouée en boucle tant que sa réplique s'écrit lettre par lettre
+        /// (appelé par DialogueBox), coupée dès que la réplique est complète. Repart d'un endroit différent du son
+        /// à chaque réplique, pour ne pas toujours entendre la même chose. Canal à part : ne coupe ni les rouleaux ni la musique.
+        /// </summary>
+        public static void SetTalking(bool on)
         {
-            if (!talkPending) return;
-            talkPending = false;
-            Play(Sfx.CroupierTalk);
+            if (Instance != null) Instance.SetTalkingInternal(on);
+        }
+
+        void SetTalkingInternal(bool on)
+        {
+            if (!on)
+            {
+                if (talkSource.isPlaying) talkSource.Stop();
+                return;
+            }
+            if (talkSource.isPlaying) return;
+            var e = library != null ? library.Get(Sfx.CroupierTalk) : null;
+            var clip = e != null && e.clips != null && e.clips.Length > 0 ? e.clips[Random.Range(0, e.clips.Length)] : null;
+            if (clip == null) return;
+            talkSource.clip = clip;
+            talkBase = e.volume * masterVolume;
+            talkSource.volume = talkBase * VolumeSettings.Effects;
+            talkSource.pitch = Random.Range(e.pitch.x, e.pitch.y);
+            talkSource.time = Random.Range(0f, Mathf.Max(0f, clip.length - 0.5f));
+            talkSource.Play();
         }
 
         // ---------- API ----------
@@ -167,7 +211,7 @@ namespace LuckyNumber
 
             float now = Time.unscaledTime;
             float pitch = Random.Range(e.pitch.x, e.pitch.y) * pitchMultiplier;
-            float volume = e.volume * masterVolume;
+            float volume = e.volume * masterVolume * VolumeSettings.Effects;   // réglage « effets » du joueur
 
             if (Jingles.Contains(id))
             {
@@ -215,7 +259,8 @@ namespace LuckyNumber
             if (clip == null) return;
             if (loopId == id && loopSource.isPlaying && loopSource.clip == clip) return;
             loopSource.clip = clip;
-            loopSource.volume = e.volume * masterVolume;
+            loopBase = e.volume * masterVolume;
+            loopSource.volume = loopBase * VolumeSettings.Effects;
             loopSource.Play();
             loopId = id;
         }
@@ -301,7 +346,7 @@ namespace LuckyNumber
         void OnCoinFlipped(CoinSide side, bool won)
         {
             Play(Sfx.CoinFlip);
-            PlayLater(won ? Sfx.Victory : Sfx.CoinLose, coinRevealDelay);
+            PlayLater(won ? Sfx.Victory : Sfx.CoinLose, game != null ? game.CoinLandsAfter : 1.2f);   // quand la pièce retombe
         }
 
         /// <summary>
@@ -323,7 +368,6 @@ namespace LuckyNumber
                 case CroupierEvent.PlayerWonMiniGame: if (!SlotWinPlayedEarlier()) Play(Sfx.MiniGameWin); break;
                 case CroupierEvent.PlayerLostMiniGame: Play(Sfx.MiniGameLose); break;
                 case CroupierEvent.BribePaid: Play(Sfx.UpgradeBuy); break;   // jetons glissés au Croupier
-                case CroupierEvent.LuckyDay: Play(Sfx.LuckyDay); break;
             }
         }
     }

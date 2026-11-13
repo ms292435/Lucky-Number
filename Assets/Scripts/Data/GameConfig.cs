@@ -49,7 +49,7 @@ namespace LuckyNumber
         [Header("Objectif")]
         public int target = 777;
         [Tooltip("Le compteur s'arrête ici et le joueur doit jouer le pile ou face.")]
-        public int finalThreshold = 776;
+        public int finalThreshold = 777;
 
         [Header("Interruptions")]
         [Tooltip("Le Croupier ne peut pas interrompre tant que le joueur n'a pas gagné ce total de points en comptant (dépenses non déduites).")]
@@ -78,7 +78,7 @@ namespace LuckyNumber
         public void ApplyDesignDefaults()
         {
             target = 777;
-            finalThreshold = 776;
+            finalThreshold = 777;
             interruptionGracePoints = 27;
             coinFlipLossPercent = 0.5f;
             ticketBasePrice = 20;
