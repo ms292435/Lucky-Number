@@ -118,3 +118,6 @@ InitTestScene*.unity*
 
 # Cache Python des générateurs
 __pycache__/
+
+# Fichiers générés par le build WebGL (Burst)
+/[Dd]ata/
