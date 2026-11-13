@@ -57,7 +57,7 @@ namespace LuckyNumber
         {
             if (panel == null) return;
             panel.SetActive(true);
-            panel.transform.SetAsLastSibling();
+            transform.SetAsLastSibling();   // par-dessus tout (écran de démarrage, fondus, gros plan…)
             if (musicSlider != null) musicSlider.SetValueWithoutNotify(VolumeSettings.Music);
             if (effectsSlider != null) effectsSlider.SetValueWithoutNotify(VolumeSettings.Effects);
             if (game != null) game.MenuOpen = true;

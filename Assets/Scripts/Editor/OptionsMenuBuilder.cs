@@ -1,15 +1,19 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using static LuckyNumber.EditorTools.GameUIBuilder;
 
 namespace LuckyNumber.EditorTools
 {
     /// <summary>
-    /// Menu « Lucky Number > Ajouter le menu des options (volume) » : dans la scène du jeu, un menu qui s'ouvre avec
-    /// Espace ou Échap, avec deux curseurs (musique, effets sonores) et un bouton RESUME. Style du jeu : cadre de la
-    /// boîte de dialogue, police pixel, plaques dorées. Relancer le menu le recrée à neuf.
+    /// Menu « Lucky Number > Ajouter le menu des options (volume) » : dans les trois scènes (intro, jeu, fin), un menu
+    /// qui s'ouvre avec Espace ou Échap, avec deux curseurs (musique, effets sonores) et un bouton RESUME.
+    /// Style du jeu : cadre de la boîte de dialogue, police pixel, plaques dorées. Relancer le menu le recrée à neuf.
+    /// Les scènes fermées sont ouvertes, modifiées et sauvegardées ; la scène ouverte est à sauvegarder soi-même.
     /// </summary>
     public static class OptionsMenuBuilder
     {
@@ -19,18 +23,66 @@ namespace LuckyNumber.EditorTools
         static readonly Color Ink = new Color32(20, 10, 6, 255);
         static readonly Color Track = new Color32(13, 7, 9, 255);
 
+        static readonly string[] Scenes = { "Assets/Scenes/Intro.unity", "Assets/Scenes/SampleScene.unity", "Assets/Scenes/Ending.unity" };
+
         [MenuItem("Lucky Number/Ajouter le menu des options (volume)", false, 19)]
-        static void Build()
+        static void BuildEverywhere()
         {
-            var ui = Object.FindAnyObjectByType<GameUI>(FindObjectsInactive.Include);
-            if (ui == null)
+            int done = 0;
+            foreach (var path in Scenes)
             {
-                EditorUtility.DisplayDialog("Lucky Number", "Ouvre la scène du jeu (SampleScene) : objet UI introuvable.", "OK");
-                return;
+                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(path) == null) continue;
+                var scene = SceneManager.GetSceneByPath(path);
+                bool wasOpen = scene.IsValid() && scene.isLoaded;
+                if (!wasOpen) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+
+                var root = FindCanvas(scene);
+                if (root != null)
+                {
+                    Build(root);
+                    EnsureInput(scene, root);
+                    EditorSceneManager.MarkSceneDirty(scene);
+                    done++;
+                }
+                else Debug.LogWarning($"[Lucky Number] Pas d'interface trouvée dans {path} : menu des options non ajouté.");
+
+                if (!wasOpen)
+                {
+                    EditorSceneManager.SaveScene(scene);
+                    EditorSceneManager.CloseScene(scene, true);
+                }
             }
+            Debug.Log($"[Lucky Number] Menu des options ajouté dans {done} scène(s) (Espace ou Échap). Pense à sauvegarder la scène ouverte.");
+        }
+
+        /// <summary>Le canvas principal de la scène : celui du jeu (GameUI), de l'intro (IntroScreen) ou de la fin (EndingScreen).</summary>
+        static RectTransform FindCanvas(Scene scene)
+        {
+            foreach (var go in scene.GetRootGameObjects())
+            {
+                Component c = go.GetComponentInChildren<GameUI>(true);
+                if (c == null) c = go.GetComponentInChildren<IntroScreen>(true);
+                if (c == null) c = go.GetComponentInChildren<EndingScreen>(true);
+                if (c != null) return c.transform as RectTransform;
+            }
+            return null;
+        }
+
+        /// <summary>Les curseurs ont besoin de clics : raycaster sur le canvas et EventSystem dans la scène.</summary>
+        static void EnsureInput(Scene scene, RectTransform root)
+        {
+            var canvas = root.GetComponentInParent<Canvas>();
+            if (canvas != null && canvas.GetComponent<GraphicRaycaster>() == null) canvas.gameObject.AddComponent<GraphicRaycaster>();
+            foreach (var go in scene.GetRootGameObjects())
+                if (go.GetComponentInChildren<EventSystem>(true) != null) return;
+            var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            SceneManager.MoveGameObjectToScene(es, scene);
+        }
+
+        static void Build(RectTransform root)
+        {
             var font = UpgradesPanelSkin.LoadPixelFont(FontPath);
-            var root = (RectTransform)ui.transform;
-            Undo.RegisterFullObjectHierarchyUndo(ui.gameObject, "Ajouter le menu des options");
+            Undo.RegisterFullObjectHierarchyUndo(root.gameObject, "Ajouter le menu des options");
             var old = root.Find("Options");
             if (old != null) Object.DestroyImmediate(old.gameObject);
 
@@ -88,9 +140,6 @@ namespace LuckyNumber.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
             panel.gameObject.SetActive(false);
 
-            EditorSceneManager.MarkSceneDirty(ui.gameObject.scene);
-            Selection.activeGameObject = options.gameObject;
-            Debug.Log("[Lucky Number] Menu des options ajouté (Espace ou Échap en jeu). Pense à sauvegarder la scène.");
         }
 
         /// <summary>Une ligne : libellé à gauche, curseur à droite (rail sombre, remplissage or, poignée dorée).</summary>

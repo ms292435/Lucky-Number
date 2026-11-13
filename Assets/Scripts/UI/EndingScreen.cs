@@ -52,7 +52,7 @@ namespace LuckyNumber
         [SerializeField] float dawnHold = 4f;
         [SerializeField] float dawnFadeOut = 2f;
         [SerializeField] float lineFade = 1f;
-        [SerializeField] float lineHold = 3f;
+        [SerializeField] float lineHold = 5f;
         [SerializeField] float pauseBetweenLines = 0.6f;
         [SerializeField] float theEndFade = 2f;
         [SerializeField] float hintDelay = 2f;
@@ -67,6 +67,7 @@ namespace LuckyNumber
         [SerializeField] string nextScene = "Intro";
 
         AudioSource ambienceSource;
+        OptionsMenu options;
         bool canLeave;
 
         void Start()
@@ -92,8 +93,11 @@ namespace LuckyNumber
         void Update()
         {
             if (!canLeave || string.IsNullOrEmpty(nextScene)) return;
+            if (options == null) options = FindAnyObjectByType<OptionsMenu>();
+            if (options != null && options.IsOpen) return;
             bool clicked = (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) ||
-                           (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame);
+                           (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame &&
+                            !Keyboard.current.spaceKey.wasPressedThisFrame && !Keyboard.current.escapeKey.wasPressedThisFrame);
             if (clicked)
             {
                 canLeave = false;

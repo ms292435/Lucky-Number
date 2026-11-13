@@ -73,3 +73,13 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 7dcb536221157d647bbcdafdb34b1c58, type: 3}
     volume: 0.6
     pitch: {x: 0.97, y: 1.03}
+  - id: 5
+    clips:
+    - {fileID: 8300000, guid: dddf6d3351dae5345942ff1c170c5f0f, type: 3}
+    volume: 0.6
+    pitch: {x: 1, y: 1}
+  - id: 17
+    clips:
+    - {fileID: 8300000, guid: d5c4164db48be814e9b5203f87d2e52f, type: 3}
+    volume: 0.8
+    pitch: {x: 1, y: 1}

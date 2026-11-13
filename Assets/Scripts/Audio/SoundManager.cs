@@ -121,7 +121,7 @@ namespace LuckyNumber
 
         /// <summary>
         /// Son de clic sur n'importe quel bouton cliquable de la scène (boutons de la table, améliorations, « ? »,
-        /// ticket doré, gobelets, boîte de dialogue…), au moment de l'appui. Les boutons grisés ne font pas de bruit.
+        /// ticket doré, gobelets, boîte de dialogue…), au moment de l'appui. Bouton grisé = son « refusé » (Denied).
         /// </summary>
         void PlayClickOnButtons()
         {
@@ -132,7 +132,9 @@ namespace LuckyNumber
             EventSystem.current.RaycastAll(data, clickHits);
             if (clickHits.Count == 0) return;
             var button = clickHits[0].gameObject.GetComponentInParent<Button>();
-            if (button != null && button.IsInteractable()) Play(Sfx.ButtonClick);
+            if (button == null) return;
+            // Bouton grisé (amélioration trop chère, ticket ou pot-de-vin hors de prix…) : son « refusé ».
+            Play(button.IsInteractable() ? Sfx.ButtonClick : Sfx.Denied);
         }
 
         float loopBase, talkBase;

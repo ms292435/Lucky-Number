@@ -39,6 +39,8 @@ namespace LuckyNumber.EditorTools
             var scratch = Clip("scratching_ticket.mp3");
             var coinFlip = Clip("coin_flip.mp3");
             var click = Clip("button_click.mp3");
+            var denied = Clip("error_button.mp3");
+            var jackpot = Clip("jackpot_win.mp3");
             var coins = new[] { "coin_falling1.mp3", "coin_falling2.mp3", "coin_falling3.mp3", "coin_falling4.mp3" }
                 .Select(f => Clip(f)).Where(c => c != null).ToArray();
 
@@ -61,6 +63,8 @@ namespace LuckyNumber.EditorTools
             SetEntry(library, Sfx.Scratch, new[] { scratch }, 0.7f, new Vector2(1f, 1f));      // en boucle tant qu'on gratte
             SetEntry(library, Sfx.CoinFlip, new[] { coinFlip }, 0.8f, new Vector2(1f, 1f));    // pile ou face à 777
             SetEntry(library, Sfx.ButtonClick, new[] { click }, 0.6f, new Vector2(0.97f, 1.03f));   // tous les boutons
+            SetEntry(library, Sfx.Denied, new[] { denied }, 0.6f, new Vector2(1f, 1f));          // clic sur un bouton grisé (trop cher)
+            SetEntry(library, Sfx.Jackpot, new[] { jackpot }, 0.8f, new Vector2(1f, 1f));        // ticket gagnant
             EditorUtility.SetDirty(library);
             AssetDatabase.SaveAssets();
 
