@@ -41,7 +41,7 @@ MonoBehaviour:
   - id: 24
     clips:
     - {fileID: 8300000, guid: 0d5b13499c773df488977cc9e0a14cbd, type: 3}
-    volume: 0.5
+    volume: 0.1
     pitch: {x: 1, y: 1}
   - id: 10
     clips:

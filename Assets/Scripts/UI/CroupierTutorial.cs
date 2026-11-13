@@ -51,7 +51,8 @@ namespace LuckyNumber
             if (box != null) box.AdvanceRequested += Next;
 
             game.TutorialActive = true;   // pause tout de suite, même pendant l'image d'attente
-            yield return null;            // laisse passer la réplique de bienvenue du début de partie
+            yield return null;            // laisse la scène se mettre en place
+            while (SceneFadeIn.Active) yield return null;   // la salle apparaît d'abord, puis le Croupier parle
             index = 0;
             Say();
         }

@@ -4,9 +4,13 @@ using UnityEngine;
 
 namespace LuckyNumber
 {
+    /// <summary>
+    /// Moments où le Croupier parle. ATTENTION : CroupierLines.asset enregistre chaque moment par son NUMÉRO dans
+    /// cette liste. Ne retire ni ne réordonne jamais une valeur (les répliques passeraient sur le mauvais moment) :
+    /// ajoute les nouvelles à la fin, et laisse en place celles qui ne servent plus (LuckyDay, TrapBought…).
+    /// </summary>
     public enum CroupierEvent
     {
-        GameStart,
         Milestone100,
         Milestone300,
         Milestone500,
@@ -58,7 +62,6 @@ namespace LuckyNumber
         {
             entries = new List<Entry>
             {
-                E(CroupierEvent.GameStart, "Welcome to my table. Reach 777... if you can.", "A new player! Let's see how far your luck takes you."),
                 E(CroupierEvent.Milestone100, "Oh, still standing?"),
                 E(CroupierEvent.Milestone300, "Hmm. Not bad, for a beginner."),
                 E(CroupierEvent.Milestone500, "You're starting to annoy me."),
@@ -71,9 +74,8 @@ namespace LuckyNumber
                 E(CroupierEvent.BribePaid, "We can always come to an arrangement."),
                 E(CroupierEvent.TicketLost, "Another one?"),
                 E(CroupierEvent.TicketWon, "Jackpot… Fine. But I'm the one flipping the coin."),
-                E(CroupierEvent.TrapBought, "Did you seriously just do that?"),
                 E(CroupierEvent.CoinFlipStart, "Heads or tails. Everything comes down to this."),
-                E(CroupierEvent.CoinFlipWon, "No… no, no, no!"),
+                E(CroupierEvent.CoinFlipWon, "NO! This is not how it was supposed to end!|I guess I have no choice then..."),
                 E(CroupierEvent.CoinFlipLost, "Half of it goes to me. Start again."),
             };
         }

@@ -81,6 +81,7 @@ namespace LuckyNumber
             tutorial = GetComponent<CroupierTutorial>();
             if (tutorial == null) tutorial = gameObject.AddComponent<CroupierTutorial>();
             if (GetComponent<VictoryTransition>() == null) gameObject.AddComponent<VictoryTransition>();   // fondu vers la scène de fin
+            if (GetComponent<SceneFadeIn>() == null) gameObject.AddComponent<SceneFadeIn>();               // fondu d'arrivée dans le casino
             if (ticketsButton != null)
                 ticketsButton.onClick.AddListener(() => game.OpenScreen(GameScreen.Scratch));   // clic sonore : SoundManager
 

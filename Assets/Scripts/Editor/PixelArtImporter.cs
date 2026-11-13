@@ -21,23 +21,7 @@ namespace LuckyNumber.EditorTools
             Apply(importer);
         }
 
-        /// <summary>Secours : force les réglages pixel art sur toutes les images d'Assets/Art.</summary>
-        [MenuItem("Lucky Number/Appliquer les réglages pixel art (Assets/Art)", false, 23)]
-        static void ApplyToAll()
-        {
-            int count = 0;
-            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Art" }))
-            {
-                var path = AssetDatabase.GUIDToAssetPath(guid);
-                if (AssetImporter.GetAtPath(path) is not TextureImporter importer) continue;
-                Apply(importer);
-                importer.SaveAndReimport();
-                count++;
-            }
-            Debug.Log($"[Lucky Number] Réglages pixel art appliqués à {count} image(s).");
-        }
-
-        internal static void Apply(TextureImporter importer)
+        static void Apply(TextureImporter importer)
         {
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;

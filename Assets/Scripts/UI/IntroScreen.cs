@@ -22,7 +22,7 @@ namespace LuckyNumber
         [SerializeField] Text hintText;
         [Tooltip("Écran noir pour les fondus (CanvasGroup).")]
         [SerializeField] CanvasGroup fader;
-        [SerializeField] float fadeDuration = 0.6f;
+        [SerializeField] float fadeDuration = 1.5f;
         [Tooltip("Nom de la scène du jeu (elle doit être dans File > Build Profiles > Scene List).")]
         [SerializeField] string gameScene = "SampleScene";
 

@@ -817,7 +817,7 @@ MonoBehaviour:
     m_FontSize: 7
     m_FontStyle: 0
     m_BestFit: 0
-    m_MinSize: 10
+    m_MinSize: 7
     m_MaxSize: 40
     m_Alignment: 3
     m_AlignByGeometry: 0
@@ -7315,7 +7315,7 @@ MonoBehaviour:
     m_FontSize: 7
     m_FontStyle: 0
     m_BestFit: 0
-    m_MinSize: 10
+    m_MinSize: 7
     m_MaxSize: 40
     m_Alignment: 4
     m_AlignByGeometry: 0
@@ -8138,7 +8138,7 @@ MonoBehaviour:
     m_FontSize: 7
     m_FontStyle: 0
     m_BestFit: 0
-    m_MinSize: 10
+    m_MinSize: 7
     m_MaxSize: 40
     m_Alignment: 3
     m_AlignByGeometry: 0
@@ -9396,6 +9396,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LuckyNumber.CroupierDialogue
   lines: {fileID: 11400000, guid: f393b17b8e3e7524eb547c95ee6cf955, type: 2}
   displayDuration: 3.5
+  pauseBetweenChainedLines: 1.5
 --- !u!114 &1434341346
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9536,7 +9537,7 @@ MonoBehaviour:
     m_FontSize: 7
     m_FontStyle: 0
     m_BestFit: 0
-    m_MinSize: 10
+    m_MinSize: 7
     m_MaxSize: 40
     m_Alignment: 7
     m_AlignByGeometry: 0

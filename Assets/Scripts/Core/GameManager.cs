@@ -130,7 +130,7 @@ namespace LuckyNumber
             SetCounter(0);
             SetState(GameState.Counting);
             NewGameStarted?.Invoke();
-            RaiseCroupier(CroupierEvent.GameStart);
+            // Pas de réplique de bienvenue : c'est le Croupier du tutoriel qui accueille le joueur.
         }
 
         /// <summary>Met le comptage en pause quelques secondes (le temps d'une animation, ex. la pièce).</summary>

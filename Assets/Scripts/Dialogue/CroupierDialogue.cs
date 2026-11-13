@@ -64,16 +64,49 @@ namespace LuckyNumber
             ShowLine(evt);
         }
 
+        [Tooltip("Répliques enchaînées (séparées par « | ») : pause entre la fin de l'une et le début de la suivante.")]
+        [SerializeField] float pauseBetweenChainedLines = 1f;
+        Coroutine chain;
+
+        /// <summary>
+        /// Affiche une réplique tirée au hasard pour ce moment. Une réplique peut en contenir plusieurs qui se suivent,
+        /// séparées par « | » (ex. « NO! THIS IS NOT HOW IT WAS SUPPOSED TO END!|I GUESS I HAVE NO CHOICE THEN... ») :
+        /// la suivante s'écrit quand la précédente est finie, après une courte pause.
+        /// </summary>
         void ShowLine(CroupierEvent evt)
         {
             if (lines == null) return;
             string line = lines.GetRandomLine(evt);
             if (string.IsNullOrEmpty(line)) return;
 
+            if (chain != null) StopCoroutine(chain);
+            var parts = line.Split('|');
+            if (parts.Length == 1) Show(evt, line);
+            else chain = StartCoroutine(ShowChain(evt, parts));
+        }
+
+        void Show(CroupierEvent evt, string line)
+        {
             CurrentEvent = evt;
             CurrentLine = line;
             timeLeft = displayDuration;
             LineChanged?.Invoke(evt, line);
+        }
+
+        IEnumerator ShowChain(CroupierEvent evt, string[] parts)
+        {
+            var box = FindAnyObjectByType<DialogueBox>();
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string part = parts[i].Trim();
+                if (part.Length == 0) continue;
+                Show(evt, part);
+                if (i == parts.Length - 1) break;
+                yield return null;   // la boîte prend la réplique à l'image suivante
+                if (box != null) while (!box.LineComplete) yield return null;
+                yield return new WaitForSecondsRealtime(pauseBetweenChainedLines);
+            }
+            chain = null;
         }
     }
 }

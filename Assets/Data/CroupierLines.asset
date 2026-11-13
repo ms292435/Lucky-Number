@@ -15,56 +15,52 @@ MonoBehaviour:
   entries:
   - trigger: 0
     lines:
-    - Welcome to my table. Reach 777... if you can.
-    - "A new player! Let's see how far your luck takes you."
+    - Oh, still standing?
   - trigger: 1
     lines:
-    - Oh, still standing?
+    - Hmm. Not bad, for a beginner.
   - trigger: 2
     lines:
-    - Hmm. Not bad, for a beginner.
+    - You're starting to annoy me.
   - trigger: 3
     lines:
-    - You're starting to annoy me.
-  - trigger: 4
-    lines:
     - "Easy now, easy\u2026"
-  - trigger: 5
+  - trigger: 4
     lines:
     - Fancy a little game? You don't get a choice.
     - Hold it! Let's play.
-  - trigger: 6
+  - trigger: 5
     lines:
     - Beginner's luck.
-  - trigger: 7
+    - Expect a different outcome next time.
+    - 'This won''t happen again. '
+  - trigger: 6
     lines:
     - Thanks for the points!
-  - trigger: 8
+    - Better luck next time.
+  - trigger: 7
     lines:
     - We can always come to an arrangement.
-  - trigger: 9
+  - trigger: 8
     lines:
     - Another one?
-  - trigger: 10
+  - trigger: 9
     lines:
     - "Jackpot\u2026 Fine. But I'm the one flipping the coin."
   - trigger: 12
     lines:
-    - Did you seriously just do that?
+    - Heads or tails. Everything comes down to this.
   - trigger: 13
     lines:
-    - Heads or tails. Everything comes down to this.
+    - "NO! This is not how it was supposed to end!|I guess I have no choice then..."
   - trigger: 14
     lines:
-    - "No\u2026 no, no, no!"
-  - trigger: 15
-    lines:
     - Half of it goes to me. Start again.
-  - trigger: 16
+  - trigger: 15
     lines:
     - Hold it! Unless you make it worth my while?
     - A little tip, and I look away.
-  - trigger: 17
+  - trigger: 16
     lines:
     - Alright, as you wish.
     - Suit yourself. Let's play.

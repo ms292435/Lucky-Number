@@ -1499,7 +1499,7 @@ MonoBehaviour:
   closePanelButton: {fileID: 386253595}
   hintText: {fileID: 1166427301}
   fader: {fileID: 663609807}
-  fadeDuration: 0.6
+  fadeDuration: 1.5
   gameScene: SampleScene
   ambience: {fileID: 8300000, guid: 4cfaa8010b130824ab258edacf8f69bf, type: 3}
   ambienceVolume: 0.6
