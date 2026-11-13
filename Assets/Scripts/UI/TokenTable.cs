@@ -42,6 +42,10 @@ namespace LuckyNumber
         [Tooltip("Les jetons ne peuvent pas monter plus haut que le haut de la zone (ils retombent).")]
         [SerializeField] bool ceilingAtZoneTop = true;
 
+        [Header("Son")]
+        [Tooltip("Temps minimal entre deux sons de pièce : quand il pleut des jetons, on n'entend pas une cacophonie.")]
+        [SerializeField] float coinSoundSpacing = 0.08f;
+
         [Header("Souris")]
         [Tooltip("La souris bouscule les jetons quand elle passe sur la zone.")]
         [SerializeField] bool pointerPushes = true;
@@ -52,7 +56,7 @@ namespace LuckyNumber
         [Header("Départ vers le Croupier")]
         [Tooltip("Où partent les jetons perdus (le Croupier).")]
         [SerializeField] RectTransform croupierTarget;
-        [Tooltip("Décalage du point d'arrivée par rapport au centre du Croupier, en pixels.")]
+        [Tooltip("Décalage du point d'arrivée par rapport au centre de la tête du Croupier (ou du Croupier), en pixels.")]
         [SerializeField] Vector2 targetOffset = Vector2.zero;
         [SerializeField] float flyDuration = 0.6f;
         [Tooltip("Délai entre deux jetons qui partent.")]
@@ -94,6 +98,15 @@ namespace LuckyNumber
         readonly List<Token> tokens = new List<Token>();
         readonly List<Flying> flying = new List<Flying>();
         int targetCount;
+        float lastCoinSound = -10f;
+
+        /// <summary>Appelé par un jeton à son premier contact (table ou autre jeton).</summary>
+        internal void OnTokenLanded()
+        {
+            if (Time.unscaledTime - lastCoinSound < coinSoundSpacing) return;
+            lastCoinSound = Time.unscaledTime;
+            SoundManager.Play(Sfx.CoinDrop);
+        }
 
         float Radius => tokenSize * 0.5f / pixelsPerUnit;
 
@@ -250,6 +263,7 @@ namespace LuckyNumber
             var circle = go.AddComponent<CircleCollider2D>();
             circle.radius = Radius;
             circle.sharedMaterial = material;
+            go.AddComponent<TokenLanding>().table = this;
 
             var image = new GameObject("Jeton", typeof(RectTransform), typeof(Image));
             image.layer = gameObject.layer;
@@ -270,6 +284,7 @@ namespace LuckyNumber
         void SendToCroupier(int count)
         {
             tokens.Sort((a, b) => b.body.position.y.CompareTo(a.body.position.y));
+            SoundManager.Play(Sfx.CoinSuction);   // une fois pour toute la volée de jetons
             float stagger = count > 1 ? Mathf.Min(flyStagger, maxStaggerTotal / (count - 1)) : 0f;
             float now = Time.unscaledTime;
             for (int i = 0; i < count; i++)
@@ -299,7 +314,8 @@ namespace LuckyNumber
                     continue;
                 }
                 float eased = k * k * (3f - 2f * k);
-                Vector2 p = Vector2.Lerp(f.from, to, eased) + Vector2.up * (arcHeight * 4f * k * (1f - k));
+                // Courbe qui monte surtout au début du vol, puis arrive à plat dans la tête (pas par au-dessus).
+                Vector2 p = Vector2.Lerp(f.from, to, eased) + Vector2.up * (arcHeight * 6.75f * k * (1f - k) * (1f - k));
                 f.rt.anchoredPosition = new Vector2(Mathf.Round(p.x), Mathf.Round(p.y));
                 float s = Mathf.Lerp(1f, 0.5f, k);
                 f.rt.localScale = new Vector3(s, s, 1f);
@@ -339,7 +355,10 @@ namespace LuckyNumber
         Vector2 TargetLocal()
         {
             if (croupierTarget == null) return new Vector2(zone.rect.width * 0.5f, zone.rect.height);
-            Vector3 world = croupierTarget.TransformPoint(croupierTarget.rect.center);
+            // Croupier en deux parties : les jetons vont dans sa tête (centre de l'image Head, en tenant compte
+            // de sa position et de son échelle), sinon au centre du Croupier.
+            var target = croupierTarget.Find("Head") as RectTransform ?? croupierTarget;
+            Vector3 world = target.TransformPoint(target.rect.center);
             return (Vector2)zone.InverseTransformPoint(world) - zone.rect.min + targetOffset;
         }
 

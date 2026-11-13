@@ -37,6 +37,15 @@ namespace LuckyNumber
             if (timeLeft > 0f) timeLeft -= Time.unscaledDeltaTime;
         }
 
+        /// <summary>Fait dire une réplique précise au Croupier (explication des règles…), affichée jusqu'à la suivante.</summary>
+        public void Say(string line, float duration = 9999f)
+        {
+            if (string.IsNullOrEmpty(line)) return;
+            CurrentLine = line;
+            timeLeft = duration;
+            LineChanged?.Invoke(CurrentEvent, line);
+        }
+
         void OnCroupierEvent(CroupierEvent evt)
         {
             if (lines == null) return;

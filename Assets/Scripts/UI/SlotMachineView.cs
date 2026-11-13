@@ -102,6 +102,7 @@ namespace LuckyNumber
         }
 
         int lastNextReel = -1;
+        bool wasSpinning;
 
         /// <summary>Rouleaux qui tournent : son en boucle ; chaque arrêt : « clonk ».</summary>
         void UpdateSounds(bool show)
@@ -111,6 +112,10 @@ namespace LuckyNumber
             int next = show ? miniGame.NextReel : -1;
             if (show && lastNextReel >= 0 && next > lastNextReel) SoundManager.Play(Sfx.ReelStop);
             lastNextReel = next;
+            // Victoire : le son part dès que le dernier rouleau s'arrête sur la combinaison gagnante.
+            bool result = show && miniGame.CurrentPhase == SlotMachineMiniGame.Phase.Result;
+            if (wasSpinning && result && miniGame.PlayerWon) SoundManager.Play(Sfx.SlotWin);
+            wasSpinning = spinning;
         }
         void OnEnable()
         {

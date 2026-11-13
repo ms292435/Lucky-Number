@@ -13,6 +13,8 @@ namespace LuckyNumber
     ///   voix du Croupier) sont muets ;
     /// - les petits sons ne s'empilent pas entre eux (un seul à la fois, le tic cède la place aux autres).
     /// Les sons d'action (cartes, dés, rouleaux, gobelets, achats, clics) jouent toujours.
+    /// Les pièces qui tombent ont leurs propres canaux : coupées net dès que le Croupier interrompt pour un mini-jeu.
+    /// Le blanc au début des fichiers est sauté automatiquement, pour que le son parte au bon moment.
     /// Touche M : couper / remettre le son.
     /// </summary>
     public class SoundManager : MonoBehaviour
@@ -22,18 +24,22 @@ namespace LuckyNumber
         [SerializeField] SoundLibrary library;
         [Range(0f, 1f)] [SerializeField] float masterVolume = 0.8f;
         [Tooltip("Petit « tic » à chaque comptage.")]
-        [SerializeField] bool countTick = true;
+        [SerializeField] bool countTick = false;
         [Tooltip("Musique un peu plus basse pendant les mini-jeux.")]
         [SerializeField, Range(0f, 1f)] float musicDuckDuringMiniGames = 0.6f;
         [Tooltip("Délai avant le son du résultat du pile ou face (quand la pièce se pose).")]
         [SerializeField] float coinRevealDelay = 0.96f;
         [Tooltip("Temps minimal entre deux petits sons d'ambiance (ticket, bonus de 7).")]
         [SerializeField] float ambientSpacing = 0.35f;
+        [Tooltip("Saute le silence au début des effets (le son démarre au premier vrai bruit).")]
+        [SerializeField] bool skipLeadingSilence = true;
+        [Tooltip("Ce qui compte comme « vrai bruit » : part du volume le plus fort du son (0,2 = 20 %).")]
+        [SerializeField, Range(0.01f, 0.8f)] float silenceThreshold = 0.2f;
 
         static readonly HashSet<Sfx> Jingles = new HashSet<Sfx>
         {
             Sfx.CroupierStop, Sfx.MiniGameWin, Sfx.MiniGameLose, Sfx.CoinFlip, Sfx.Scratch,
-            Sfx.Jackpot, Sfx.Victory, Sfx.CoinLose, Sfx.LuckyDay,
+            Sfx.Jackpot, Sfx.Victory, Sfx.CoinLose, Sfx.LuckyDay, Sfx.SlotWin,
         };
 
         static readonly HashSet<Sfx> Ambient = new HashSet<Sfx>
@@ -41,8 +47,10 @@ namespace LuckyNumber
             Sfx.CountTick, Sfx.PrimeTicket, Sfx.SevenBonus, Sfx.CroupierTalk,
         };
 
-        const int Voices = 8;
+        const int Voices = 8, CoinVoices = 4;
         readonly List<AudioSource> voices = new List<AudioSource>();
+        readonly List<AudioSource> coinVoices = new List<AudioSource>();
+        readonly Dictionary<AudioClip, float> startOffsets = new Dictionary<AudioClip, float>();
         AudioSource musicSource, loopSource, jingleSource, ambientSource;
         GameManager game;
         bool muted;
@@ -50,6 +58,7 @@ namespace LuckyNumber
         float lastAmbientTime = -10f;
         float lastSfxTime = -10f;
         bool talkPending;
+        Sfx? loopId;             // effet en boucle en cours (rouleaux, grattage…)
 
         void Awake()
         {
@@ -59,6 +68,7 @@ namespace LuckyNumber
             jingleSource = NewSource(loop: false);
             ambientSource = NewSource(loop: false);
             for (int i = 0; i < Voices; i++) voices.Add(NewSource(loop: false));
+            for (int i = 0; i < CoinVoices; i++) coinVoices.Add(NewSource(loop: false));
         }
 
         AudioSource NewSource(bool loop)
@@ -80,6 +90,7 @@ namespace LuckyNumber
             game.TicketScratched -= OnTicketScratched;
             game.CoinFlipped -= OnCoinFlipped;
             game.CroupierEventRaised -= OnCroupierEvent;
+            game.StateChanged -= OnStateChanged;
         }
 
         void Start()
@@ -94,6 +105,7 @@ namespace LuckyNumber
                 game.TicketScratched += OnTicketScratched;
                 game.CoinFlipped += OnCoinFlipped;
                 game.CroupierEventRaised += OnCroupierEvent;
+                game.StateChanged += OnStateChanged;
                 var dialogue = game.GetComponentInChildren<CroupierDialogue>();
                 // La voix est jouée en fin d'image : si un jingle démarre dans la même image, il a la priorité.
                 if (dialogue != null) dialogue.LineChanged += (_, __) => talkPending = true;
@@ -180,36 +192,80 @@ namespace LuckyNumber
                 ambientSource.volume = volume;
                 ambientSource.Play();
             }
-            else
+            else if (id == Sfx.CoinDrop)
             {
-                var voice = FreeVoice();
-                voice.pitch = pitch;
-                voice.PlayOneShot(clip, volume);
+                // Pas de pièces pendant une interruption (mini-jeu, pot-de-vin) : elles sont coupées à son début.
+                if (game != null && game.State == GameState.Interrupted) return;
+                PlayOn(FreeVoice(coinVoices), clip, volume, pitch);
             }
+            else PlayOn(FreeVoice(voices), clip, volume, pitch);
             if (id != Sfx.CountTick) lastSfxTime = now;
         }
 
         void SetLoopInternal(Sfx id, bool on)
         {
+            if (!on)
+            {
+                // N'arrête que la boucle de cet effet (le ticket qui coupe son grattage ne coupe pas les rouleaux).
+                if (loopId == id) { loopSource.Stop(); loopId = null; }
+                return;
+            }
             var e = library != null ? library.Get(id) : null;
             var clip = e != null && e.clips != null && e.clips.Length > 0 ? e.clips[0] : null;
-            if (on && clip != null)
-            {
-                if (loopSource.isPlaying && loopSource.clip == clip) return;
-                loopSource.clip = clip;
-                loopSource.volume = e.volume * masterVolume;
-                loopSource.Play();
-            }
-            else if (!on && loopSource.isPlaying && (clip == null || loopSource.clip == clip))
-            {
-                loopSource.Stop();
-            }
+            if (clip == null) return;
+            if (loopId == id && loopSource.isPlaying && loopSource.clip == clip) return;
+            loopSource.clip = clip;
+            loopSource.volume = e.volume * masterVolume;
+            loopSource.Play();
+            loopId = id;
         }
 
-        AudioSource FreeVoice()
+        AudioSource FreeVoice(List<AudioSource> pool)
         {
-            foreach (var v in voices) if (!v.isPlaying) return v;
-            return voices[Random.Range(0, voices.Count)];
+            foreach (var v in pool) if (!v.isPlaying) return v;
+            return pool[Random.Range(0, pool.Count)];
+        }
+
+        void PlayOn(AudioSource voice, AudioClip clip, float volume, float pitch)
+        {
+            voice.Stop();
+            voice.clip = clip;
+            voice.volume = volume;
+            voice.pitch = pitch;
+            voice.time = StartOffset(clip);
+            voice.Play();
+        }
+
+        /// <summary>Début du premier vrai bruit du son (calculé une fois par son), un peu avant pour garder l'attaque.</summary>
+        float StartOffset(AudioClip clip)
+        {
+            if (!skipLeadingSilence) return 0f;
+            if (startOffsets.TryGetValue(clip, out float offset)) return offset;
+            offset = 0f;
+            if (clip.loadType == AudioClipLoadType.DecompressOnLoad && clip.loadState == AudioDataLoadState.Loaded)
+            {
+                var data = new float[clip.samples * clip.channels];
+                if (clip.GetData(data, 0))
+                {
+                    float peak = 0f;
+                    foreach (float v in data) peak = Mathf.Max(peak, Mathf.Abs(v));
+                    float threshold = peak * silenceThreshold;
+                    for (int i = 0; i < data.Length; i++)
+                    {
+                        if (Mathf.Abs(data[i]) < threshold) continue;
+                        offset = Mathf.Max(0f, (float)(i / clip.channels) / clip.frequency - 0.02f);
+                        break;
+                    }
+                }
+            }
+            startOffsets[clip] = offset;
+            return offset;
+        }
+
+        void OnStateChanged(GameState state)
+        {
+            if (state != GameState.Interrupted) return;
+            foreach (var v in coinVoices) v.Stop();
         }
 
         /// <summary>Jingle différé : l'ambiance se tait dès maintenant, pour ne pas le chevaucher.</summary>
@@ -248,12 +304,23 @@ namespace LuckyNumber
             PlayLater(won ? Sfx.Victory : Sfx.CoinLose, coinRevealDelay);
         }
 
+        /// <summary>
+        /// Machine à sous gagnée avec un son SlotWin : il a déjà été joué quand les rouleaux ont affiché la victoire,
+        /// donc pas de son de victoire générique en plus quand le joueur clique sur Continue.
+        /// </summary>
+        bool SlotWinPlayedEarlier()
+        {
+            var current = game != null && game.Interruptions != null ? game.Interruptions.Current : null;
+            var entry = library != null ? library.Get(Sfx.SlotWin) : null;
+            return current is SlotMachineMiniGame && entry != null && entry.clips != null && entry.clips.Length > 0;
+        }
+
         void OnCroupierEvent(CroupierEvent evt)
         {
             switch (evt)
             {
                 case CroupierEvent.MiniGameStart: Play(Sfx.CroupierStop); break;
-                case CroupierEvent.PlayerWonMiniGame: Play(Sfx.MiniGameWin); break;
+                case CroupierEvent.PlayerWonMiniGame: if (!SlotWinPlayedEarlier()) Play(Sfx.MiniGameWin); break;
                 case CroupierEvent.PlayerLostMiniGame: Play(Sfx.MiniGameLose); break;
                 case CroupierEvent.BribePaid: Play(Sfx.UpgradeBuy); break;   // jetons glissés au Croupier
                 case CroupierEvent.LuckyDay: Play(Sfx.LuckyDay); break;

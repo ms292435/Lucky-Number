@@ -6,7 +6,9 @@ namespace LuckyNumber
     /// <summary>
     /// Boîte de dialogue en bas de l'écran : les répliques du Croupier s'y écrivent lettre par lettre.
     /// La dernière réplique reste affichée (atténuée) jusqu'à la suivante.
-    /// Texte en majuscules : la police pixel n'a pas de minuscules. Clic sur la boîte = afficher la réplique entière.
+    /// Texte en majuscules : la police pixel n'a pas de minuscules. Clic sur la boîte = afficher la réplique entière,
+    /// puis (réplique entière) AdvanceRequested, pour passer à la suivante pendant l'explication des règles.
+    /// La taille et la place du texte (« Line ») sont celles réglées dans l'éditeur : rien n'est modifié au lancement.
     /// </summary>
     public class DialogueBox : MonoBehaviour
     {
@@ -15,6 +17,10 @@ namespace LuckyNumber
         [SerializeField] Color activeColor = new Color32(236, 228, 207, 255);
         [Tooltip("Couleur de la réplique une fois son temps d'affichage passé.")]
         [SerializeField] Color idleColor = new Color32(150, 140, 120, 255);
+
+        /// <summary>Clic sur la boîte alors que la réplique est entièrement écrite.</summary>
+        public event System.Action AdvanceRequested;
+        public bool LineComplete => shown >= fullLine.Length;
 
         CroupierDialogue dialogue;
         string fullLine = "";
@@ -30,7 +36,11 @@ namespace LuckyNumber
             if (dialogue != null && !string.IsNullOrEmpty(dialogue.CurrentLine)) OnLine(dialogue.CurrentEvent, dialogue.CurrentLine);
 
             var button = GetComponent<Button>();
-            if (button != null) button.onClick.AddListener(() => shown = fullLine.Length);
+            if (button != null) button.onClick.AddListener(() =>
+            {
+                if (!LineComplete) shown = fullLine.Length;
+                else AdvanceRequested?.Invoke();
+            });
         }
 
         void OnDestroy()

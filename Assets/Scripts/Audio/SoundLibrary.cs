@@ -9,7 +9,11 @@ namespace LuckyNumber
     {
         CountTick, ButtonClick, PrimeTicket, SevenBonus, UpgradeBuy, Denied,
         CroupierStop, CardDeal, CardFlip, DiceHit, SlotSpin, ReelStop, CupSwish, CoinFlip,
-        MiniGameWin, MiniGameLose, Scratch, Jackpot, Victory, CoinLose, LuckyDay, CroupierTalk
+        MiniGameWin, MiniGameLose, Scratch, Jackpot, Victory, CoinLose, LuckyDay, CroupierTalk,
+        DiceRoll,   // lancer des dés (une fois par lancer)
+        CoinDrop,   // un jeton qui tombe sur la table
+        CoinSuction, // les jetons perdus aspirés par le Croupier
+        SlotWin,    // machine à sous gagnée (à la place du son de victoire générique)
     }
 
     /// <summary>

@@ -158,7 +158,7 @@ namespace LuckyNumber
         static string Num(float v) => v.ToString("0.##", Inv);
         static string Pct(float v) => (v * 100f).ToString("0.#", Inv) + "%";
 
-        /// <summary>Ex. « LOSS 20% > 18% », « TICKET 20 > 17 PTS », « +3 ON EACH 7 » au maximum.</summary>
+        /// <summary>Ligne sous le nom : une phrase simple (« CHEAPER TICKETS »…), sauf Sore Loser (« LOSS 20% > 18% ») et Lucky Sevens (« +1 > +2 ON EACH 7 »).</summary>
         public static string EffectLine(GameManager game, UpgradeType type)
         {
             var up = game.Upgrades;
@@ -167,26 +167,16 @@ namespace LuckyNumber
             float now = up.Value(type);
             float next = maxed ? now : up.ValueAt(type, level + 1);
 
+            // Phrases simples, sans chiffres : le joueur n'a pas besoin du détail (seuls Sore Loser et les Sept gardent leurs chiffres).
             switch (type)
             {
-                case UpgradeType.Step:
-                    return maxed ? $"+{Num(now)} PER TICK" : $"+{Num(now)} > +{Num(next)} PER TICK";
-                case UpgradeType.Speed:
-                    return maxed ? $"EVERY {Num(now)}S" : $"EVERY {Num(now)}S > {Num(next)}S";
-                case UpgradeType.Focus:
-                    return maxed ? $"INTERRUPT {Pct(now)}" : $"INTERRUPT {Pct(now)} > {Pct(next)}";
+                case UpgradeType.Step: return "MORE POINTS";
+                case UpgradeType.Speed: return "POINTS COME FASTER";
+                case UpgradeType.Focus: return "FEWER INTERRUPTIONS";
                 case UpgradeType.BadLoser:
                     return maxed ? $"LOSS {Pct(now)}" : $"LOSS {Pct(now)} > {Pct(next)}";
-                case UpgradeType.SmartScratch:
-                {
-                    // Prix réel du prochain ticket, avant et après l'amélioration.
-                    int price = game.TicketPrice;
-                    int nextPrice = Mathf.Max(game.Config.ticketMinPrice, price - Mathf.RoundToInt(next - now));
-                    return maxed ? $"TICKET {price} PTS" : $"TICKET {price} > {nextPrice} PTS";
-                }
-                case UpgradeType.Bribe:
-                    if (now <= 0f) return $"LOCKED > SKIP FOR {Num(next)}";
-                    return maxed ? $"SKIP FOR {Num(now)} PTS" : $"SKIP {Num(now)} > {Num(next)} PTS";
+                case UpgradeType.SmartScratch: return "CHEAPER TICKETS";
+                case UpgradeType.Bribe: return "BRIBE THE CROUPIER";
                 case UpgradeType.LuckySeven:
                     return maxed ? $"+{Num(now)} ON EACH 7" : $"+{Num(now)} > +{Num(next)} ON EACH 7";
                 default:

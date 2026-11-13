@@ -156,8 +156,10 @@ def preview(sprites, preview_dir, font_path):
     d.fontmode = "1"
     d.text((17, 12), "123", font=f14, fill=GOLD[3])
     d.text((57, 19), "/ 777", font=f7, fill=IVORY[2])
-    d.text((470 + 6 + 1, 13), "LUCKY NUMBER", font=f14, fill=OUTLINE)
-    d.text((470 + 6, 12), "LUCKY NUMBER", font=f14, fill=GOLD[3])
+    d.text((640 - 6 + 1, 7), "THE CROUPIER'S", font=f7, fill=OUTLINE, anchor="ra")
+    d.text((640 - 6, 6), "THE CROUPIER'S", font=f7, fill=GOLD[3], anchor="ra")
+    d.text((640 - 6 + 1, 17), "777", font=f14, fill=OUTLINE, anchor="ra")
+    d.text((640 - 6, 16), "777", font=f14, fill=GOLD[3], anchor="ra")
     img.resize((img.width * 2, img.height * 2), Image.NEAREST).save(f"{preview_dir}/apercu_banniere.png")
 
 

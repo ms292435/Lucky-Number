@@ -83,7 +83,7 @@ namespace LuckyNumber
         void DrawStatus()
         {
             GUILayout.BeginArea(new Rect(20, 20, 440, 680));
-            GUILayout.Label("Lucky Number", titleStyle);
+            GUILayout.Label("The Croupier's 777", titleStyle);
             GUILayout.Label($"{game.Counter} / {game.Config.target}", bigStyle);
 
             string status = game.State switch

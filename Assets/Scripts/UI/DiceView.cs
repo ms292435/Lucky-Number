@@ -172,6 +172,7 @@ namespace LuckyNumber
             for (int tries = 0; tries < 20 && Vector2.Distance(end1, end2) < minDiceGap; tries++)
                 end2 = RandomLanding(area);
 
+            SoundManager.Play(Sfx.DiceRoll);
             var throw1 = StartCoroutine(ThrowOne(0, face1, end1, 0f));
             var throw2 = StartCoroutine(ThrowOne(1, face2, end2, Random.Range(0.05f, 0.15f)));
             yield return throw1;

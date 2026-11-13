@@ -43,7 +43,9 @@ namespace LuckyNumber
         public bool LuckyDay { get; private set; }
 
         public GameScreen CurrentScreen { get; private set; }
-        public bool IsPaused => CurrentScreen != GameScreen.None || holdTimer > 0f;
+        /// <summary>Le Croupier explique les règles : le temps est en pause.</summary>
+        public bool TutorialActive { get; set; }
+        public bool IsPaused => CurrentScreen != GameScreen.None || holdTimer > 0f || TutorialActive;
         /// <summary>Acheter et ouvrir un écran : impossible pendant un mini-jeu ou après la victoire.</summary>
         public bool CanShop => State == GameState.Counting || State == GameState.AwaitingFinal;
         public bool CanOpenScreen => CanShop;
@@ -191,6 +193,47 @@ namespace LuckyNumber
                 RaiseCroupier(Milestones[nextMilestone].evt);
                 nextMilestone++;
             }
+        }
+
+        // ---------- Tests (fenêtre « Lucky Number > Tests en jeu ») ----------
+
+        /// <summary>
+        /// Met le score à une valeur précise, comme si le joueur y était arrivé : paliers (répliques, tête du Croupier),
+        /// jetons sur la table, et pile ou face si on atteint le seuil final. Pour tester, pas pour le jeu.
+        /// </summary>
+        public void DebugSetScore(int value)
+        {
+            if (State == GameState.Won || State == GameState.Interrupted) return;
+            int threshold = config.finalThreshold;
+            value = Mathf.Clamp(value, 0, threshold);
+            if (value > Counter) TotalEarned += value - Counter;
+            countTimer = 0f;
+            SetCounter(value);
+            CheckMilestones();
+
+            if (Counter >= threshold && State == GameState.Counting)
+            {
+                SetState(GameState.AwaitingFinal);
+                RaiseCroupier(CroupierEvent.CoinFlipStart);
+            }
+            else if (Counter < threshold && State == GameState.AwaitingFinal)
+                SetState(GameState.Counting);
+        }
+
+        /// <summary>Victoire immédiate (pour tester la fin) : 777 points, puis la suite comme une vraie victoire.</summary>
+        public void DebugWin()
+        {
+            if (State == GameState.Won) return;
+            SetCounter(config.target);
+            RaiseCroupier(CroupierEvent.CoinFlipWon);
+            Win();
+        }
+
+        /// <summary>Le Croupier interrompt tout de suite avec un mini-jeu (pour tester).</summary>
+        public void DebugInterrupt()
+        {
+            if (State == GameState.Counting && CurrentScreen == GameScreen.None && interruptions != null)
+                interruptions.Trigger();
         }
 
         // ---------- Argent ----------

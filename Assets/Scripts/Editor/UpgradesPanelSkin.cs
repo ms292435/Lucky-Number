@@ -255,8 +255,8 @@ namespace LuckyNumber.EditorTools
                 Style(counter, font, TitleSize, Gold, TextAnchor.MiddleLeft);
                 counter.supportRichText = true;
                 SetShadow(counter);
-                // Nombre en grand (14), « / 777 » en petit (7) et en ivoire.
-                ui.counterFormat = "{0:000}<size=7><color=#ECE4CF> / {1}</color></size>";
+
+                ui.counterFormat = "{0:000} / {1}"; // tout à la même taille, comme le texte d'exemple de l'éditeur
                 EditorUtility.SetDirty(ui);
             }
 
@@ -274,10 +274,12 @@ namespace LuckyNumber.EditorTools
             // Titre du jeu à droite (au-dessus du panneau des améliorations).
             var title = FindOrCreate(banner, "GameTitle");
             title.SetAsLastSibling();
-            GameUIBuilder.Place(title, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-6, 0), new Vector2(160, 20));
+            GameUIBuilder.Place(title, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-6, 0), new Vector2(160, 32));
             var titleText = GetOrAdd<Text>(title);
             Style(titleText, font, TitleSize, Gold, TextAnchor.MiddleRight);
-            titleText.text = "LUCKY NUMBER";
+            // Nom du jeu sur deux lignes : « THE CROUPIER'S » en petit, « 777 » en grand.
+            titleText.supportRichText = true;
+            titleText.text = "<size=7>THE CROUPIER'S</size>\n777";
             titleText.raycastTarget = false;
             SetShadow(titleText);
 

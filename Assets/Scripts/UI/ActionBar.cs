@@ -32,10 +32,12 @@ namespace LuckyNumber
     }
 
     /// <summary>
-    /// Bandeau d'actions en bas de la scène : tous les boutons de choix du jeu y apparaissent.
-    /// GameUI lui donne à chaque image la liste des actions du moment ; les boutons sont réutilisés
-    /// (pas de création à chaque image), dimensionnés selon leur texte et centrés.
+    /// Rangée de boutons de choix. GameUI lui donne à chaque image la liste des actions du moment ; les boutons sont
+    /// réutilisés (pas de création à chaque image), dimensionnés selon leur texte et centrés dans « Button Row ».
+    /// Dans l'éditeur (hors jeu), un aperçu des boutons (« Editor Preview ») s'affiche exactement là où ils
+    /// apparaîtront en jeu, pour placer la rangée à l'œil. Cet aperçu n'est jamais sauvegardé dans la scène.
     /// </summary>
+    [ExecuteAlways]
     public class ActionBar : MonoBehaviour
     {
         [SerializeField] RectTransform buttonRow;
@@ -51,11 +53,31 @@ namespace LuckyNumber
         [SerializeField] float minButtonWidth = 24f;
         [SerializeField] float labelPadding = 8f;
         [SerializeField] float gap = 5f;
+        [Tooltip("Boutons montrés en aperçu dans l'éditeur (hors jeu), pour voir où ils tomberont. Vide = pas d'aperçu.")]
+        [SerializeField] string[] editorPreview = { "NEXT" };
 
         readonly List<Button> buttons = new List<Button>();
         readonly List<Text> labels = new List<Text>();
         readonly List<ActionSpec> current = new List<ActionSpec>();
         string layoutKey = "";
+
+        const string PreviewName = "Aperçu (éditeur)";
+        readonly List<RectTransform> previewButtons = new List<RectTransform>();
+        readonly List<Text> previewLabels = new List<Text>();
+        string previewKey = "";
+
+        void Awake()
+        {
+            if (Application.isPlaying) ClearPreview();   // en jeu : aucun reste d'aperçu
+        }
+
+        void OnDisable() => ClearPreview();
+
+        void Update()
+        {
+            if (Application.isPlaying || buttonRow == null) return;
+            RefreshPreview();
+        }
 
         /// <summary>Affiche ces actions (liste vide = bandeau vide).</summary>
         public void Show(List<ActionSpec> actions)
@@ -81,45 +103,39 @@ namespace LuckyNumber
             if (key != layoutKey)
             {
                 layoutKey = key;
-                Layout();
+                var rects = new List<RectTransform>();
+                for (int i = 0; i < current.Count; i++) rects.Add((RectTransform)buttons[i].transform);
+                LayoutRow(rects, labels);
             }
         }
 
-        /// <summary>Largeur selon le texte, boutons centrés dans la rangée.</summary>
-        void Layout()
+        /// <summary>Largeur selon le texte, boutons centrés dans la rangée (en jeu comme dans l'aperçu).</summary>
+        void LayoutRow(List<RectTransform> rects, List<Text> texts)
         {
             float total = 0f;
-            var widths = new float[current.Count];
-            for (int i = 0; i < current.Count; i++)
+            var widths = new float[rects.Count];
+            for (int i = 0; i < rects.Count; i++)
             {
-                widths[i] = Mathf.Max(minButtonWidth, Mathf.Ceil(labels[i].preferredWidth) + labelPadding * 2f);
+                widths[i] = Mathf.Max(minButtonWidth, Mathf.Ceil(texts[i].preferredWidth) + labelPadding * 2f);
                 total += widths[i];
             }
-            total += gap * Mathf.Max(0, current.Count - 1);
+            total += gap * Mathf.Max(0, rects.Count - 1);
 
             float x = -total / 2f;
-            for (int i = 0; i < current.Count; i++)
+            for (int i = 0; i < rects.Count; i++)
             {
-                var rt = (RectTransform)buttons[i].transform;
-                rt.sizeDelta = new Vector2(widths[i], buttonHeight);
-                rt.anchoredPosition = new Vector2(Mathf.Round(x + widths[i] / 2f), 0f);
+                rects[i].sizeDelta = new Vector2(widths[i], buttonHeight);
+                rects[i].anchoredPosition = new Vector2(Mathf.Round(x + widths[i] / 2f), 0f);
                 x += widths[i] + gap;
             }
         }
 
         void CreateButton(int index)
         {
-            var go = new GameObject($"Action{index + 1}", typeof(RectTransform), typeof(Image), typeof(Button));
-            go.layer = buttonRow.gameObject.layer;
-            var rt = (RectTransform)go.transform;
-            rt.SetParent(buttonRow, false);
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
-
-            var image = go.GetComponent<Image>();
-            image.sprite = normalSprite;
-            image.type = Image.Type.Sliced;
+            var (rt, label) = MakeVisual($"Action{index + 1}", true);
+            var go = rt.gameObject;
             var button = go.GetComponent<Button>();
-            button.targetGraphic = image;
+            button.targetGraphic = go.GetComponent<Image>();
             if (normalSprite != null)
             {
                 button.transition = Selectable.Transition.SpriteSwap;
@@ -142,6 +158,25 @@ namespace LuckyNumber
             });
             trigger.triggers.Add(press);
 
+            buttons.Add(button);
+            labels.Add(label);
+        }
+
+        /// <summary>Fond du bouton (sprite étiré) et son texte, centrés dans la rangée.</summary>
+        (RectTransform, Text) MakeVisual(string objectName, bool clickable)
+        {
+            var go = clickable
+                ? new GameObject(objectName, typeof(RectTransform), typeof(Image), typeof(Button))
+                : new GameObject(objectName, typeof(RectTransform), typeof(Image));
+            go.layer = buttonRow.gameObject.layer;
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(buttonRow, false);
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            var image = go.GetComponent<Image>();
+            image.sprite = normalSprite;
+            image.type = Image.Type.Sliced;
+            image.raycastTarget = clickable;
+
             var labelGo = new GameObject("Label", typeof(RectTransform), typeof(Text));
             labelGo.layer = go.layer;
             var lrt = (RectTransform)labelGo.transform;
@@ -157,9 +192,47 @@ namespace LuckyNumber
             label.verticalOverflow = VerticalWrapMode.Overflow;
             label.raycastTarget = false;
             label.color = labelColor;
+            return (rt, label);
+        }
 
-            buttons.Add(button);
-            labels.Add(label);
+        // ---------- Aperçu dans l'éditeur ----------
+
+        /// <summary>Mêmes sprites, police, tailles et placement qu'en jeu ; reconstruit quand un réglage change.</summary>
+        void RefreshPreview()
+        {
+            var wanted = editorPreview ?? new string[0];
+            string key = string.Join("|", wanted) + $"#{font}{fontSize}{normalSprite}{buttonHeight}{minButtonWidth}{labelPadding}{gap}{labelColor}";
+            bool intact = previewButtons.Count == wanted.Length && previewButtons.TrueForAll(b => b != null);
+            if (key == previewKey && intact) return;
+
+            ClearPreview();
+            previewKey = key;
+            foreach (var text in wanted)
+            {
+                var (rt, label) = MakeVisual(PreviewName, false);
+                rt.gameObject.hideFlags = HideFlags.DontSave | HideFlags.NotEditable;
+                label.gameObject.hideFlags = HideFlags.DontSave | HideFlags.NotEditable;
+                label.text = text;
+                previewButtons.Add(rt);
+                previewLabels.Add(label);
+            }
+            LayoutRow(previewButtons, previewLabels);
+        }
+
+        void ClearPreview()
+        {
+            foreach (var b in previewButtons)
+                if (b != null) DestroyImmediate(b.gameObject);
+            previewButtons.Clear();
+            previewLabels.Clear();
+            previewKey = "";
+            // Aperçus orphelins (après une recompilation) : retrouvés par leur nom.
+            if (buttonRow == null) return;
+            for (int i = buttonRow.childCount - 1; i >= 0; i--)
+            {
+                var child = buttonRow.GetChild(i);
+                if (child.name == PreviewName) DestroyImmediate(child.gameObject);
+            }
         }
     }
 }

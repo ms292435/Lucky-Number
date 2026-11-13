@@ -49,6 +49,7 @@ namespace LuckyNumber
 
         GameManager game;
         readonly List<ActionSpec> actions = new List<ActionSpec>();
+        CroupierTutorial tutorial;
         static readonly List<ActionSpec> NoActions = new List<ActionSpec>();
         readonly List<IActionProvider> providers = new List<IActionProvider>();
         float messageLeft;
@@ -69,6 +70,9 @@ namespace LuckyNumber
             }
 
             GetComponentsInChildren(true, providers);
+            tutorial = GetComponent<CroupierTutorial>();
+            if (tutorial == null) tutorial = gameObject.AddComponent<CroupierTutorial>();
+            if (GetComponent<VictoryTransition>() == null) gameObject.AddComponent<VictoryTransition>();   // fondu vers la scène de fin
             if (ticketsButton != null)
                 ticketsButton.onClick.AddListener(() =>
                 {
@@ -125,11 +129,19 @@ namespace LuckyNumber
                 title = spinning ? "THE COIN IS SPINNING..." : $"{(coinResult == CoinSide.Heads ? "HEADS" : "TAILS")}!";
                 info = spinning ? "" : coinWon ? "YOU WIN THE TOSS!" : $"YOU LOSE {game.Config.coinFlipLossPercent * 100f:0}% OF YOUR POINTS.";
             }
+            else if (tutorial != null && tutorial.Active)
+            {
+                // Le Croupier explique les règles : scène normale, boutons dans la boîte de dialogue.
+                closeup = false;
+                dialogueChoices = true;
+                // Pas de SKIP : l'explication des règles se lit jusqu'au bout.
+                actions.Add(new ActionSpec(tutorial.OnLastLine ? "LET'S PLAY" : "NEXT", tutorial.Next));
+            }
             else if (game.State == GameState.Won)
             {
                 title = $"{game.Config.target}! VICTORY!";
                 info = "THE CROUPIER LOST THE COIN FLIP.";
-                actions.Add(new ActionSpec("PLAY AGAIN", game.StartNewGame));
+                // Pas de bouton : VictoryTransition enchaîne sur la scène de fin.
             }
             else if (game.State == GameState.Interrupted && interruptions != null && interruptions.IsActive)
             {
@@ -145,7 +157,7 @@ namespace LuckyNumber
                 else if (interruptions.AwaitingChoice)
                 {
                     title = mini.DisplayName.ToUpperInvariant();
-                    info = $"LOSE AND YOU LOSE {game.Upgrades.Value(UpgradeType.BadLoser) * 100f:0}% OF YOUR POINTS.";
+                    info = ""; // la perte en cas de défaite est expliquée par le Croupier et affichée sur Sore Loser
                     if (interruptions.Phase == InterruptionPhase.BribeOffer)   // pas de boîte de choix : tout sur la table
                     {
                         actions.Add(new ActionSpec($"BRIBE ({interruptions.BribeCost})", interruptions.PayBribe, interruptions.CanBribe));

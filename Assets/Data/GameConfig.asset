@@ -26,7 +26,7 @@ MonoBehaviour:
   upgrades:
   - type: 0
     displayName: Bigger Payout
-    description: 'Each tick gives you more points: 2, then 3...'
+    description: Each tick gives you more points.
     values:
     - 1
     - 2
@@ -36,7 +36,7 @@ MonoBehaviour:
     prices: 1b0000004d000000b100000015010000
   - type: 1
     displayName: Speed
-    description: Less time between two ticks, so points come in faster.
+    description: Points come in faster.
     values:
     - 1
     - 0.8
@@ -46,7 +46,7 @@ MonoBehaviour:
     prices: 11000000390000007f000000e3000000
   - type: 2
     displayName: Focus
-    description: Lower chance that the Croupier stops you for a mini-game at each tick.
+    description: The Croupier interrupts you less often.
     values:
     - 0.04
     - 0.035
@@ -57,7 +57,7 @@ MonoBehaviour:
     prices: 1b0000002f0000005700000093000000d9000000
   - type: 3
     displayName: Sore Loser
-    description: When you lose a mini-game, you lose a smaller part of your points.
+    description: Losing a mini-game costs you fewer points.
     values:
     - 0.2
     - 0.18
@@ -68,7 +68,7 @@ MonoBehaviour:
     prices: 1100000025000000430000006b000000a7000000
   - type: 4
     displayName: Smart Scratcher
-    description: Scratching a lottery ticket costs fewer points.
+    description: Lottery tickets cost less.
     values:
     - 0
     - 3
@@ -77,7 +77,7 @@ MonoBehaviour:
     prices: 250000004d00000089000000
   - type: 5
     displayName: Bribe
-    description: When the Croupier stops you, pay him points to skip the mini-game.
+    description: Pay the Croupier to skip his mini-games.
     values:
     - 0
     - 77

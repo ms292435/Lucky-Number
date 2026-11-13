@@ -7,7 +7,7 @@ namespace LuckyNumber.EditorTools
 {
     /// <summary>
     /// Menu « Lucky Number > Installer les jetons sur la table » : ajoute la zone « Tokens » sur la grande table
-    /// (scène normale, devant le Croupier) avec le composant TokenTable, et la relie au Croupier et au gros plan.
+    /// (premier enfant de la table : sur le tapis, derrière les objets des mini-jeux) avec le composant TokenTable, et la relie au Croupier et au gros plan.
     /// La zone n'est placée qu'à sa création : ensuite, déplace-la et redimensionne-la librement, le menu n'y touche plus.
     /// </summary>
     public static class TokenTableBuilder
@@ -29,7 +29,7 @@ namespace LuckyNumber.EditorTools
             var sprite = LoadTokenSprite();
             Undo.RegisterFullObjectHierarchyUndo(normal.gameObject, "Installer les jetons sur la table");
 
-            var zone = normal.Find("Tokens") as RectTransform;
+            var zone = (table.Find("Tokens") ?? normal.Find("Tokens")) as RectTransform;
             bool created = zone == null;
             if (created)
             {
@@ -43,15 +43,14 @@ namespace LuckyNumber.EditorTools
                 zone.sizeDelta = new Vector2(Mathf.Round(table.rect.width * 0.75f), 120f);
             }
 
-            // Devant le Croupier (dessiné après lui), pour que les jetons restent visibles.
+            // Sur le tapis, derrière les objets des mini-jeux : la zone devient le premier enfant de la table
+            // (dessinée juste après le tapis, avant les cartes, la machine à sous, le gobelet et les dés).
+            // Elle garde sa place et sa taille à l'écran.
+            if (zone.parent != table) Undo.SetTransformParent(zone, table, true, "Installer les jetons sur la table");
+            zone.SetAsFirstSibling();
+
             var croupier = Object.FindAnyObjectByType<CroupierView>(FindObjectsInactive.Include);
             var croupierRect = croupier != null ? croupier.transform as RectTransform : null;
-            if (croupierRect != null && croupierRect.parent == normal)
-            {
-                zone.SetSiblingIndex(croupierRect.GetSiblingIndex());
-                if (zone.GetSiblingIndex() < croupierRect.GetSiblingIndex()) zone.SetSiblingIndex(croupierRect.GetSiblingIndex() + 1);
-            }
-            else zone.SetSiblingIndex(table.GetSiblingIndex() + 1);
 
             var tokens = zone.GetComponent<TokenTable>() ?? Undo.AddComponent<TokenTable>(zone.gameObject);
             var so = new SerializedObject(tokens);
