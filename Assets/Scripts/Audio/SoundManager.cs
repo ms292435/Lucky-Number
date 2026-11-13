@@ -324,7 +324,6 @@ namespace LuckyNumber
                 case CroupierEvent.PlayerLostMiniGame: Play(Sfx.MiniGameLose); break;
                 case CroupierEvent.BribePaid: Play(Sfx.UpgradeBuy); break;   // jetons glissés au Croupier
                 case CroupierEvent.LuckyDay: Play(Sfx.LuckyDay); break;
-                case CroupierEvent.TrapBought: Play(Sfx.CoinLose); break;
             }
         }
     }

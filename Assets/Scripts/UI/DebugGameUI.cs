@@ -197,11 +197,6 @@ namespace LuckyNumber
                 if (GUILayout.Button("Heads", GUILayout.Height(64))) game.FlipCoin(CoinSide.Heads);
                 if (GUILayout.Button("Tails", GUILayout.Height(64))) game.FlipCoin(CoinSide.Tails);
                 GUILayout.EndHorizontal();
-                GUILayout.Space(24);
-                GUI.enabled = game.CanBuyTrap;
-                if (GUILayout.Button($"{game.Config.trapName} — {game.Config.trapDescription} ({game.Config.trapPrice} pts)", GUILayout.Height(48)))
-                    game.TryBuyTrap();
-                GUI.enabled = true;
             }
             else
             {

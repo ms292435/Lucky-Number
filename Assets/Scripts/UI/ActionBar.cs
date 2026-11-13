@@ -40,6 +40,8 @@ namespace LuckyNumber
     [ExecuteAlways]
     public class ActionBar : MonoBehaviour
     {
+        public enum Align { Center, Left, Right }
+
         [SerializeField] RectTransform buttonRow;
         [SerializeField] Font font;
         [SerializeField] int fontSize = 7;
@@ -53,6 +55,9 @@ namespace LuckyNumber
         [SerializeField] float minButtonWidth = 24f;
         [SerializeField] float labelPadding = 8f;
         [SerializeField] float gap = 5f;
+        [Tooltip("Où se rangent les boutons dans la rangée. Right : le dernier bouton touche le bord droit et les autres " +
+                 "s'ajoutent vers la gauche (ex. BRIBE / NO dans la boîte de dialogue) ; Left : l'inverse ; Center : centrés.")]
+        [SerializeField] Align alignment = Align.Center;
         [Tooltip("Boutons montrés en aperçu dans l'éditeur (hors jeu), pour voir où ils tomberont. Vide = pas d'aperçu.")]
         [SerializeField] string[] editorPreview = { "NEXT" };
 
@@ -122,6 +127,8 @@ namespace LuckyNumber
             total += gap * Mathf.Max(0, rects.Count - 1);
 
             float x = -total / 2f;
+            if (buttonRow != null && alignment == Align.Right) x = buttonRow.rect.xMax - total - buttonRow.rect.center.x;
+            if (buttonRow != null && alignment == Align.Left) x = buttonRow.rect.xMin - buttonRow.rect.center.x;
             for (int i = 0; i < rects.Count; i++)
             {
                 rects[i].sizeDelta = new Vector2(widths[i], buttonHeight);
@@ -201,7 +208,7 @@ namespace LuckyNumber
         void RefreshPreview()
         {
             var wanted = editorPreview ?? new string[0];
-            string key = string.Join("|", wanted) + $"#{font}{fontSize}{normalSprite}{buttonHeight}{minButtonWidth}{labelPadding}{gap}{labelColor}";
+            string key = string.Join("|", wanted) + $"#{font}{fontSize}{normalSprite}{buttonHeight}{minButtonWidth}{labelPadding}{gap}{labelColor}{alignment}{buttonRow.rect.size}";
             bool intact = previewButtons.Count == wanted.Length && previewButtons.TrueForAll(b => b != null);
             if (key == previewKey && intact) return;
 

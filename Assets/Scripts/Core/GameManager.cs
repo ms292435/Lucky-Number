@@ -362,17 +362,6 @@ namespace LuckyNumber
 
         // ---------- Fin de partie ----------
 
-        public bool CanBuyTrap => State == GameState.AwaitingFinal && Counter >= config.trapPrice;
-
-        /// <summary>Le piège à 776 : on perd tout, on ne gagne rien.</summary>
-        public bool TryBuyTrap()
-        {
-            if (!CanBuyTrap) return false;
-            SetCounter(Counter - config.trapPrice);
-            RaiseCroupier(CroupierEvent.TrapBought);
-            SetState(GameState.Counting);
-            return true;
-        }
 
         public void FlipCoin(CoinSide choice)
         {

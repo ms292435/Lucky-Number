@@ -193,7 +193,6 @@ namespace LuckyNumber
                 info = $"WIN TO REACH {game.Config.target}. LOSE AND YOU LOSE {game.Config.coinFlipLossPercent * 100f:0}%.";
                 actions.Add(new ActionSpec("HEADS", () => game.FlipCoin(CoinSide.Heads)));
                 actions.Add(new ActionSpec("TAILS", () => game.FlipCoin(CoinSide.Tails)));
-                actions.Add(new ActionSpec($"{game.Config.trapName} ({game.Config.trapPrice})", () => game.TryBuyTrap(), game.CanBuyTrap));
             }
             else
             {

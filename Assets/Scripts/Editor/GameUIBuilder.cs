@@ -165,8 +165,6 @@ namespace LuckyNumber.EditorTools
                 anchor: new Vector2(0.5f, 0.5f), pivot: new Vector2(0.5f, 0.5f), pos: new Vector2(-60, -6), size: new Vector2(100, 32));
             var tails = MakeButton(final, "TailsButton", "Tails", out _,
                 anchor: new Vector2(0.5f, 0.5f), pivot: new Vector2(0.5f, 0.5f), pos: new Vector2(60, -6), size: new Vector2(100, 32));
-            var trap = MakeButton(final, "TrapButton", "???", out var trapText,
-                anchor: new Vector2(0.5f, 0f), pivot: new Vector2(0.5f, 0f), pos: new Vector2(0, 10), size: new Vector2(140, 24));
 
             var win = Window(root, "WinWindow", new Vector2(240, 120), windowPos, out _, "777! VICTORY!");
             var playAgain = MakeButton(win, "PlayAgainButton", "Play again", out _,
@@ -197,8 +195,6 @@ namespace LuckyNumber.EditorTools
             SetIfExists(so, "finalInfo", finalInfo);
             SetIfExists(so, "headsButton", heads);
             SetIfExists(so, "tailsButton", tails);
-            SetIfExists(so, "trapButton", trap);
-            SetIfExists(so, "trapText", trapText);
             SetIfExists(so, "winWindow", win.gameObject);
             SetIfExists(so, "playAgainButton", playAgain);
             so.ApplyModifiedPropertiesWithoutUndo();

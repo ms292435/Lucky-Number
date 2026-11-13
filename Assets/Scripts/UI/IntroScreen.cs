@@ -34,11 +34,19 @@ namespace LuckyNumber
         [SerializeField] AudioClip doorSound;
         [Range(0f, 1f)] [SerializeField] float doorVolume = 0.8f;
 
+        [Header("Écran de démarrage")]
+        [Tooltip("Écran noir avec le titre et le bouton PLAY, affiché avant la façade. Le clic sur PLAY débloque le son " +
+                 "du navigateur (WebGL) : l'ambiance démarre en même temps que la façade. Vide = pas d'écran de démarrage.")]
+        [SerializeField] GameObject startScreen;
+        [SerializeField] Button startButton;
+
         [SerializeField] string hintBeforeSign = "CLICK THE SIGN";
         [SerializeField] string hintAfterSign = "CLICK THE DOOR TO ENTER";
 
         bool leaving;
         AudioSource ambienceSource;
+        /// <summary>L'écran de démarrage ne s'affiche qu'une fois par session (pas en revenant de la scène de fin).</summary>
+        static bool started;
 
         void Start()
         {
@@ -55,7 +63,28 @@ namespace LuckyNumber
                 doorButton.interactable = false;
             }
             SetHint(hintBeforeSign);
-            if (ambience != null)
+
+            if (startScreen != null && !started)
+            {
+                // Façade cachée derrière le noir tant que le joueur n'a pas cliqué sur PLAY.
+                if (fader != null) { fader.alpha = 1f; fader.blocksRaycasts = true; }
+                startScreen.SetActive(true);
+                startScreen.transform.SetAsLastSibling();
+                if (startButton != null) startButton.onClick.AddListener(Begin);
+            }
+            else
+            {
+                if (startScreen != null) startScreen.SetActive(false);
+                Begin();
+            }
+        }
+
+        /// <summary>Le jeu commence vraiment : ambiance de la rue et fondu sur la façade.</summary>
+        void Begin()
+        {
+            started = true;
+            if (startScreen != null) startScreen.SetActive(false);
+            if (ambience != null && ambienceSource == null)
             {
                 ambienceSource = gameObject.AddComponent<AudioSource>();
                 ambienceSource.clip = ambience;
