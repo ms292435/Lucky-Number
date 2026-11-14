@@ -31,8 +31,11 @@ namespace LuckyNumber
         void Update()
         {
             float target = Open ? 1f : 0f;
-            if (Mathf.Approximately(progress, target)) return;
+            // Comparaison exacte : avec un « à peu près », le zoom pouvait s'arrêter à 0,9999999 selon la durée des
+            // images (fréquent dans le navigateur) et le gros plan restait sans boutons ni clics (FullyOpen jamais vrai).
+            if (progress == target) return;
             progress = Mathf.MoveTowards(progress, target, Time.unscaledDeltaTime / Mathf.Max(0.01f, zoomDuration));
+            if (Mathf.Abs(progress - target) < 0.001f) progress = target;   // on finit toujours pile au bout
             Apply();
         }
 

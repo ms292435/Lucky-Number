@@ -33,8 +33,6 @@ namespace LuckyNumber
         [SerializeField] float ambientSpacing = 0.35f;
         [Tooltip("Saute le silence au début des effets (le son démarre au premier vrai bruit).")]
         [SerializeField] bool skipLeadingSilence = true;
-        [Tooltip("Ce qui compte comme « vrai bruit » : part du volume le plus fort du son (0,2 = 20 %).")]
-        [SerializeField, Range(0.01f, 0.8f)] float silenceThreshold = 0.2f;
 
         static readonly HashSet<Sfx> Jingles = new HashSet<Sfx>
         {
@@ -168,7 +166,9 @@ namespace LuckyNumber
         /// </summary>
         public static void SetTalking(bool on)
         {
-            if (Instance != null) Instance.SetTalkingInternal(on);
+            if (Instance == null) return;
+            try { Instance.SetTalkingInternal(on); }
+            catch (System.Exception e) { Instance.ReportAudioError(e); }
         }
 
         void SetTalkingInternal(bool on)
@@ -181,12 +181,12 @@ namespace LuckyNumber
             if (talkSource.isPlaying) return;
             var e = library != null ? library.Get(Sfx.CroupierTalk) : null;
             var clip = e != null && e.clips != null && e.clips.Length > 0 ? e.clips[Random.Range(0, e.clips.Length)] : null;
-            if (clip == null) return;
+            if (clip == null || !IsLoaded(clip)) return;   // navigateur : on attend que le son soit chargé
             talkSource.clip = clip;
             talkBase = e.volume * masterVolume;
             talkSource.volume = talkBase * VolumeSettings.Effects;
             talkSource.pitch = Random.Range(e.pitch.x, e.pitch.y);
-            talkSource.time = Random.Range(0f, Mathf.Max(0f, clip.length - 0.5f));
+            SetTime(talkSource, Random.Range(0f, Mathf.Max(0f, clip.length - 0.5f)));
             talkSource.Play();
         }
 
@@ -195,21 +195,40 @@ namespace LuckyNumber
         /// <summary>Joue un effet (sans risque si le gestionnaire ou le son est absent).</summary>
         public static void Play(Sfx id, float pitchMultiplier = 1f)
         {
-            if (Instance != null) Instance.PlayInternal(id, pitchMultiplier);
+            if (Instance == null) return;
+            try { Instance.PlayInternal(id, pitchMultiplier); }
+            catch (System.Exception e) { Instance.ReportAudioError(e); }
+        }
+
+        bool audioErrorReported;
+
+        /// <summary>
+        /// Un problème de son ne doit jamais bloquer le jeu (un mini-jeu qui joue un son au démarrage, par exemple) :
+        /// l'erreur est seulement notée dans la console, une fois.
+        /// </summary>
+        void ReportAudioError(System.Exception e)
+        {
+            if (audioErrorReported) return;
+            audioErrorReported = true;
+            Debug.LogWarning($"[Lucky Number] Son ignoré après une erreur : {e.Message}");
         }
 
         /// <summary>Démarre ou arrête un son en boucle (ex. rouleaux de la machine à sous).</summary>
         public static void SetLoop(Sfx id, bool on)
         {
-            if (Instance != null) Instance.SetLoopInternal(id, on);
+            if (Instance == null) return;
+            try { Instance.SetLoopInternal(id, on); }
+            catch (System.Exception e) { Instance.ReportAudioError(e); }
         }
 
         void PlayInternal(Sfx id, float pitchMultiplier)
         {
             var e = library != null ? library.Get(id) : null;
             if (e == null || e.clips == null || e.clips.Length == 0) return;
-            var clip = e.clips[Random.Range(0, e.clips.Length)];
+            int index = Random.Range(0, e.clips.Length);
+            var clip = e.clips[index];
             if (clip == null) return;
+            float offset = StartOffset(e, index, clip);
 
             float now = Time.unscaledTime;
             float pitch = Random.Range(e.pitch.x, e.pitch.y) * pitchMultiplier;
@@ -224,7 +243,7 @@ namespace LuckyNumber
                 jingleSource.pitch = pitch;
                 jingleSource.volume = volume;
                 jingleSource.Play();
-                quietUntil = Mathf.Max(quietUntil, now + clip.length / Mathf.Max(0.1f, pitch) + 0.15f);
+                if (IsLoaded(clip)) quietUntil = Mathf.Max(quietUntil, now + clip.length / Mathf.Max(0.1f, pitch) + 0.15f);
             }
             else if (Ambient.Contains(id))
             {
@@ -242,9 +261,9 @@ namespace LuckyNumber
             {
                 // Pas de pièces pendant une interruption (mini-jeu, pot-de-vin) : elles sont coupées à son début.
                 if (game != null && game.State == GameState.Interrupted) return;
-                PlayOn(FreeVoice(coinVoices), clip, volume, pitch);
+                PlayOn(FreeVoice(coinVoices), clip, volume, pitch, offset);
             }
-            else PlayOn(FreeVoice(voices), clip, volume, pitch);
+            else PlayOn(FreeVoice(voices), clip, volume, pitch, offset);
             if (id != Sfx.CountTick) lastSfxTime = now;
         }
 
@@ -273,40 +292,52 @@ namespace LuckyNumber
             return pool[Random.Range(0, pool.Count)];
         }
 
-        void PlayOn(AudioSource voice, AudioClip clip, float volume, float pitch)
+        void PlayOn(AudioSource voice, AudioClip clip, float volume, float pitch, float offset)
         {
             voice.Stop();
             voice.clip = clip;
             voice.volume = volume;
             voice.pitch = pitch;
-            voice.time = StartOffset(clip);
+            SetTime(voice, offset);
             voice.Play();
         }
 
-        /// <summary>Début du premier vrai bruit du son (calculé une fois par son), un peu avant pour garder l'attaque.</summary>
-        float StartOffset(AudioClip clip)
+        /// <summary>
+        /// Le son est prêt à être lu. Dans le navigateur, les sons se chargent en arrière-plan : avant, demander leur
+        /// durée remplit la console d'avertissements. On lance le chargement s'il n'a pas commencé.
+        /// </summary>
+        static bool IsLoaded(AudioClip clip)
+        {
+            if (clip.loadState == AudioDataLoadState.Loaded) return true;
+            if (clip.loadState == AudioDataLoadState.Unloaded) clip.LoadAudioData();
+            return false;
+        }
+
+        /// <summary>Position de départ dans le son ; sans danger si la plateforme ne la gère pas.</summary>
+        static void SetTime(AudioSource source, float seconds)
+        {
+            if (seconds <= 0f) return;
+            try { source.time = seconds; }
+            catch (System.Exception) { /* pas de saut du blanc : le son part du début */ }
+        }
+
+        /// <summary>
+        /// Où démarrer le son pour sauter le blanc du début : valeur calculée au build (SoundLibrary.startOffsets),
+        /// sinon calculée ici une fois par son. En version navigateur, ce calcul est impossible : sans valeur du build,
+        /// le son part simplement du début.
+        /// </summary>
+        float StartOffset(SoundLibrary.Entry e, int index, AudioClip clip)
         {
             if (!skipLeadingSilence) return 0f;
+            if (e.startOffsets != null && index < e.startOffsets.Length) return e.startOffsets[index];
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return 0f;
+#else
             if (startOffsets.TryGetValue(clip, out float offset)) return offset;
-            offset = 0f;
-            if (clip.loadType == AudioClipLoadType.DecompressOnLoad && clip.loadState == AudioDataLoadState.Loaded)
-            {
-                var data = new float[clip.samples * clip.channels];
-                if (clip.GetData(data, 0))
-                {
-                    float peak = 0f;
-                    foreach (float v in data) peak = Mathf.Max(peak, Mathf.Abs(v));
-                    float threshold = peak * silenceThreshold;
-                    for (int i = 0; i < data.Length; i++)
-                    {
-                        if (Mathf.Abs(data[i]) < threshold) continue;
-                        offset = Mathf.Max(0f, (float)(i / clip.channels) / clip.frequency - 0.02f);
-                        break;
-                    }
-                }
-            }
+            offset = SoundLibrary.ComputeStartOffset(clip, library != null ? library.silenceThreshold : 0.2f);
             startOffsets[clip] = offset;
             return offset;
+#endif
         }
 
         void OnStateChanged(GameState state)
