@@ -121,3 +121,7 @@ __pycache__/
 
 # Fichiers générés par le build WebGL (Burst)
 /[Dd]ata/
+
+# Sauvegardes automatiques de Unity après un plantage
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta
